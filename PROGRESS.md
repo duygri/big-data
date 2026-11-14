@@ -29,7 +29,7 @@
 | **5.2** | Trực quan hóa Đồ thị Toàn diện | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | `forecast_taxi_3years.png` |
 | **5.3** | Bộ 7 Biểu đồ Phân tích & Dự báo Tối thiểu | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | 7 PNG được tạo từ checkpoint thật, có liên kết và ghi chú tại mục 7; mã dựng hình ở `build_visualizations.py` |
 | **6.1** | Trích xuất Minh chứng Spark UI qua Ngrok | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Đã lưu 4 PNG DAG, Stages, Shuffle, Executors/Memory trong `evidence/`; đã chèn vào phụ lục C cùng trích đoạn `PushedFilters` |
-| **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Bản mở rộng 23 trang có phân tích định lượng, 7 biểu đồ, minh chứng Spark UI; đối chiếu runtime summary 2026-11-13 |
+| **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Bản mở rộng 25 trang có bảng ánh xạ 7 mục, lập luận 5V, Input/Output, phân tích định lượng, 7 biểu đồ, minh chứng Spark UI; đối chiếu runtime summary 2026-11-13 |
 
 *(Chú thích trạng thái: ⏳ Chưa chạy | 🔄 Đang thực hiện | ✅ Đã hoàn thành | ⚠️ Gặp lỗi / Cần xử lý)*
 
@@ -255,7 +255,7 @@ CSV hỗ trợ đọc số liệu: [Top 10 zone](artifacts/top-10-pickup-zones.c
 
 ## 6.2. Bổ sung chiều sâu báo cáo (2026-11-14)
 
-Bản hiện hành: `DoAn_NhomXX_Processing_Analytics_expanded.docx` và `DoAn_NhomXX_Processing_Analytics_expanded.pdf` (23 trang). Bản này bổ sung tóm tắt điều hành, bảng lược đồ 9 trường, vai trò công nghệ, funnel làm sạch 2019-01, phân vị trước/sau, benchmark và phạm vi chứng minh của Spark UI, diễn giải có số liệu cho các biểu đồ, bảng so sánh backtest/dự báo và sổ đăng ký minh chứng. Số liệu được đối chiếu với `evidence/runtime_summary_drive_2026-11-13.txt`, các CSV/PNG trong `artifacts/` và bảng kiểm định làm sạch ở mục 3 của file này.
+Bản hiện hành: `DoAn_NhomXX_Processing_Analytics_expanded.docx` và `DoAn_NhomXX_Processing_Analytics_expanded.pdf` (25 trang). Bản này bổ sung bảng “Ánh xạ 7 mục đề bài” ở đầu báo cáo; mục “Bài toán và lập luận Big Data” theo 5V; mục “Input/Output”; cùng tóm tắt điều hành, bảng lược đồ 9 trường, vai trò công nghệ, funnel làm sạch 2019-01, phân vị trước/sau, benchmark và phạm vi chứng minh của Spark UI, diễn giải có số liệu cho các biểu đồ, bảng so sánh backtest/dự báo và sổ đăng ký minh chứng. Số liệu được đối chiếu với `evidence/runtime_summary_drive_2026-11-13.txt`, các CSV/PNG trong `artifacts/` và bảng kiểm định làm sạch ở mục 3 của file này.
 
 - Mẫu 2019-01: 7,696,617 dòng vật lý; 537 dòng ngoài tháng; 9,802 dòng bị loại Tầng A (0.12736%); còn 7,686,278 dòng. Tầng B còn 7,451,269 dòng cho phân tích hành vi.
 - Top 10 pickup zone: 202,700,586 chuyến, 35.35806% trong mẫu số 573,279,741 chuyến có zone hợp lệ.
@@ -264,3 +264,4 @@ Bản hiện hành: `DoAn_NhomXX_Processing_Analytics_expanded.docx` và `DoAn_N
 - Benchmark 272,318 dòng/giây cho hai tháng tương đương ngoại suy tuyến tính 0.7029 giờ (~0.70 giờ); không phải thời gian chạy full ETL đã đo và không gồm tải dữ liệu.
 
 Không thay đổi mã task, logic ETL, tiêu chí lọc hay mô hình. Full ETL/analytics/forecast vẫn thuộc phiên Colab 2026-11-13; ảnh Spark UI thuộc preflight một tháng 2026-11-14.
+
