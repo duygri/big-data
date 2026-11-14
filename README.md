@@ -16,10 +16,12 @@ Mở `DoAn_BigData_Taxi_NYC.ipynb` trong Google Colab và chạy theo thứ tự
 ## Kết quả và minh chứng
 
 - Báo cáo: `DoAn_NhomXX_Processing_Analytics.docx` và `.pdf`.
+- Weights & Biases: theo dõi backtest bằng dự đoán so với thực tế từng tháng, bảng MAPE/RMSE và bảng dự báo 36 tháng; đây là experiment tracking, không phải training loss/epoch. Ảnh và run URL/ID/ngày chạy trong báo cáo hiện là placeholders.
+- MAPE tham chiếu cần khớp: 7.47644% (`n_trips`, Prophet) và 7.27711% (`revenue_per_trip`, Seasonal Naive).
 - Các biểu đồ, bảng CSV, sơ đồ luồng và physical plan: thư mục `artifacts/`.
 - Runtime summary và bốn ảnh Spark UI: thư mục `evidence/`.
 - `PROGRESS.md`, `TASKS.md` và `REVIEW.md` ghi trạng thái, số liệu và giới hạn thực nghiệm.
 
 ## Giới hạn thực nghiệm
 
-Spark chạy `local[*]` trên một node Colab, không phải cụm phân tán. Runtime summary ngày 2026-11-13 ghi kết quả toàn kỳ; ảnh Spark UI và log ngày 2026-11-14 minh chứng phiên preflight một tháng cùng các truy vấn kiểm tra. Notebook trong repository là mã nguồn, không có output đã lưu. `revenue_per_trip` dùng Seasonal Naive theo ADR-08; khoảng tin cậy của dự báo `n_trips` mở rộng đáng kể tới năm 2029.
+Spark chạy `local[*]` trên một node Colab, không phải cụm phân tán. Runtime summary ngày 2026-11-13 ghi kết quả toàn kỳ; ảnh Spark UI và log ngày 2026-11-14 minh chứng phiên preflight một tháng cùng các truy vấn kiểm tra. Notebook trong repository là mã nguồn, không có output đã lưu. `revenue_per_trip` dùng Seasonal Naive theo ADR-08; khoảng tin cậy của dự báo `n_trips` mở rộng đáng kể tới năm 2029. W&B chỉ bổ sung cho phần mô hình hóa; không thay thế minh chứng Spark/ETL.
