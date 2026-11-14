@@ -239,4 +239,4 @@ Lần chạy đủ 129 tháng và mô hình được ghi trong runtime ngày 202
   * 7 mục chuẩn, cập nhật số `count()` thật, giải trình lý do kiến trúc không dùng Spark MLlib cho chuỗi 129 điểm, phân tích giới hạn taxi vàng vs xe công nghệ.
   * Có mục **Nguồn dữ liệu** ghi link NYC TLC, ngày tải, mô tả các trường canonical và đơn vị, nguồn/bộ cột `taxi_zone_lookup`, cùng giới hạn phạm vi Yellow Taxi và thời gian phân tích.
 - **Tiêu chí hoàn thành (DoD):**
-  - Báo cáo DOCX/PDF hoàn chỉnh có đủ 7 mục, số liệu quy mô thật, lý do không dùng Spark MLlib, mục Nguồn dữ liệu, sơ đồ, 7 biểu đồ, bốn ảnh Spark UI và các giới hạn thực nghiệm. Số liệu toàn kỳ đối chiếu với runtime summary 2026-11-13; log preflight 2026-11-14 được ghi riêng.
+  - Báo cáo DOCX/PDF mở rộng 23 trang có đủ 7 mục, số liệu quy mô thật, lược đồ 9 trường, funnel làm sạch/phân vị 2019-01, diễn giải 7 biểu đồ, bảng backtest/forecast và 4 ảnh Spark UI. Số liệu toàn kỳ đối chiếu với runtime summary 2026-11-13; log preflight 2026-11-14 được ghi riêng.
