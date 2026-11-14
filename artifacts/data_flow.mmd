@@ -1,0 +1,24 @@
+flowchart TB
+  TLC["NYC TLC Yellow Taxi<br/>129 monthly Parquet files · 2016-01–2026-09"] --> DOWNLOAD["Tải từng tháng về SSD tạm của Colab"]
+  DOWNLOAD --> READ["Đọc Parquet · chọn 9 cột<br/>Chuẩn hóa schema"]
+  READ --> FILTER["Lọc phạm vi tháng và Tầng A/B<br/>Cache dữ liệu tháng"]
+  FILTER --> AGG["Tổng hợp theo tháng<br/>Sums & Counts"]
+  AGG --> CHECKPOINT["Ghi checkpoint JSON lên Google Drive<br/>Xóa file thô khỏi SSD"]
+  CHECKPOINT --> MASTER["Master time series<br/>129 tháng"]
+  MASTER --> BUSINESS["Phân tích nghiệp vụ<br/>24 giờ · tip thẻ · revenue/trip"]
+  MASTER --> BACKTEST["Backtest 36 tháng<br/>Chọn mô hình theo MAPE"]
+  BACKTEST --> FORECAST["Dự báo 36 tháng<br/>2026-10–2029-09 · CI 95%"]
+  BUSINESS --> REPORT["7 biểu đồ và báo cáo nghiệm thu"]
+  FORECAST --> REPORT
+  ZONE["taxi_zone_lookup.csv<br/>265 zones"] -->|"Broadcast join"| TOP["Top 10 pickup zone"]
+  CHECKPOINT --> TOP
+  TOP --> REPORT
+  UI["Spark UI qua Ngrok<br/>DAG · Stages · Shuffle · Memory"] -.-> FILTER
+  classDef source fill:#e8f1ff,stroke:#2457a7,color:#17243a;
+  classDef process fill:#e7f4ef,stroke:#1f7a53,color:#18392b;
+  classDef store fill:#fff3da,stroke:#b17916,color:#493611;
+  classDef output fill:#f0eaff,stroke:#6541a5,color:#2d2144;
+  class TLC,ZONE source;
+  class DOWNLOAD,READ,FILTER,AGG,UI process;
+  class CHECKPOINT,MASTER store;
+  class BUSINESS,BACKTEST,FORECAST,TOP,REPORT output;

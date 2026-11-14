@@ -1,0 +1,9 @@
+Spark runtime evidence — 2026-11-14
+Scope: one-month preflight (2016-01) for Spark UI evidence; this is not a rerun of the 129-month ETL.
+Environment: Google Colab, Spark 4.0.5, local[*] on one Colab node; NGROK_AUTH_TOKEN was read from Colab Secrets and the Spark UI tunnel opened.
+Job 4: SUCCEEDED in 30 seconds; one stage; 130.8 MiB input.
+Stages page: 19 completed stages, 11 skipped stages.
+Stage 19 (job 13): 3 s; 4 tasks; 450.2 MiB / 1,091 records; 3.9 KiB / 258 records shuffle write. Stage 23: 77 ms; 3.9 KiB shuffle read; 4.0 KiB shuffle write.
+Executors/Memory: one active driver; 2 cores; 37 completed tasks; 2.3 GiB input; 15.6 KiB shuffle read; 10.6 KiB shuffle write; storage memory 918.9 KiB / 2.2 GiB.
+Observed views: DAG, Stages, Shuffle, Executors/Memory. Four screenshots were saved as PNG files in evidence/ and appended to Appendix C of the report.
+Authoritative full-run summary: runtime_summary_drive_2026-11-13.txt (129 months, ETL, analytics and forecast). The 2026-11-14 session only confirms the one-month preflight and Spark UI access.

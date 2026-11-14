@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="850" viewBox="0 0 1600 850">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#526273"/></marker>
+    <marker id="arrowDash" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#6683a1"/></marker>
+    <style>
+      text { font-family: Arial, "Segoe UI", sans-serif; }
+      .lane { stroke-width: 2; }
+      .node { fill: #ffffff; stroke: #60758a; stroke-width: 2; rx: 18; }
+      .title { font-size: 20px; font-weight: 700; fill: #1d2a3a; text-anchor: middle; }
+      .sub { font-size: 15px; fill: #42566c; text-anchor: middle; }
+      .lane-title { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+      .edge { stroke: #526273; stroke-width: 2.3; fill: none; marker-end: url(#arrow); }
+      .edge-dashed { stroke: #6683a1; stroke-width: 2.3; stroke-dasharray: 7 6; fill: none; marker-end: url(#arrowDash); }
+      .edge-label { font-size: 14px; fill: #42566c; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="1600" height="850" fill="#f8fafc"/>
+  <text x="800" y="46" font-size="30" font-weight="700" text-anchor="middle" fill="#17243a">LUỒNG XỬ LÝ DỮ LIỆU TAXI VÀNG NYC</text>
+  <text x="800" y="76" font-size="17" text-anchor="middle" fill="#526273">Từ 129 file tháng đến phân tích và dự báo 36 tháng</text>
+
+  <rect class="lane" x="25" y="105" width="230" height="705" rx="24" fill="#e8f1ff" stroke="#2457a7"/>
+  <text class="lane-title" x="48" y="140" fill="#2457a7">NGUỒN</text>
+  <rect class="lane" x="275" y="105" width="460" height="705" rx="24" fill="#e8f5ee" stroke="#23714d"/>
+  <text class="lane-title" x="298" y="140" fill="#23714d">SPARK · COLAB LOCAL[*]</text>
+  <rect class="lane" x="755" y="105" width="260" height="705" rx="24" fill="#fff4de" stroke="#b17916"/>
+  <text class="lane-title" x="778" y="140" fill="#9b6911">GOOGLE DRIVE</text>
+  <rect class="lane" x="1035" y="105" width="540" height="705" rx="24" fill="#f1eaff" stroke="#6845a5"/>
+  <text class="lane-title" x="1058" y="140" fill="#6845a5">PHÂN TÍCH &amp; DỰ BÁO</text>
+
+  <rect class="node" x="55" y="205" width="170" height="105"/>
+  <text class="title" x="140" y="245"><tspan x="140">NYC TLC</tspan></text>
+  <text class="sub" x="140" y="275"><tspan x="140">129 Yellow Taxi</tspan><tspan x="140" dy="20">Parquet tháng</tspan></text>
+  <rect class="node" x="55" y="510" width="170" height="100"/>
+  <text class="title" x="140" y="550"><tspan x="140">Taxi zone lookup</tspan></text>
+  <text class="sub" x="140" y="580"><tspan x="140">CSV · 265 zones</tspan></text>
+
+  <rect class="node" x="305" y="170" width="400" height="80"/>
+  <text class="title" x="505" y="205">Tải file tháng</text><text class="sub" x="505" y="230">SSD Colab tạm</text>
+  <rect class="node" x="305" y="285" width="400" height="80"/>
+  <text class="title" x="505" y="320">Đọc &amp; chuẩn hóa</text><text class="sub" x="505" y="345">9 cột canonical</text>
+  <rect class="node" x="305" y="400" width="400" height="80"/>
+  <text class="title" x="505" y="435">Lọc tháng · Tầng A/B</text><text class="sub" x="505" y="460">Cache dữ liệu tháng</text>
+  <rect class="node" x="305" y="515" width="400" height="80"/>
+  <text class="title" x="505" y="550">Tổng hợp theo tháng</text><text class="sub" x="505" y="575">Sums &amp; Counts</text>
+  <rect class="node" x="325" y="680" width="360" height="85" stroke-dasharray="6 5"/>
+  <text class="title" x="505" y="715">Spark UI qua Ngrok</text><text class="sub" x="505" y="742">DAG · Stages · Shuffle · Memory</text>
+
+  <rect class="node" x="795" y="330" width="180" height="105"/>
+  <text class="title" x="885" y="370">Checkpoint JSON</text><text class="sub" x="885" y="400">mỗi tháng</text>
+  <rect class="node" x="795" y="525" width="180" height="105"/>
+  <text class="title" x="885" y="565">Master table</text><text class="sub" x="885" y="595">129 tháng</text>
+
+  <rect class="node" x="1065" y="190" width="210" height="95"/>
+  <text class="title" x="1170" y="230">Broadcast join</text><text class="sub" x="1170" y="260">Top 10 pickup zone</text>
+  <rect class="node" x="1320" y="190" width="215" height="95"/>
+  <text class="title" x="1428" y="230">Phân tích nghiệp vụ</text><text class="sub" x="1428" y="260">24h · tip thẻ · revenue/trip</text>
+  <rect class="node" x="1065" y="380" width="210" height="95"/>
+  <text class="title" x="1170" y="420">Backtest</text><text class="sub" x="1170" y="450">36 tháng · MAPE</text>
+  <rect class="node" x="1320" y="380" width="215" height="95"/>
+  <text class="title" x="1428" y="420">Dự báo tương lai</text><text class="sub" x="1428" y="450">36 tháng · CI 95%</text>
+  <rect class="node" x="1150" y="625" width="300" height="105"/>
+  <text class="title" x="1300" y="668">Báo cáo nghiệm thu</text><text class="sub" x="1300" y="698">7 biểu đồ · nguồn · giới hạn</text>
+
+  <path class="edge" d="M225 255 C260 255 267 210 305 210"/>
+  <path class="edge" d="M505 250 L505 285"/>
+  <path class="edge" d="M505 365 L505 400"/>
+  <path class="edge" d="M505 480 L505 515"/>
+  <path class="edge" d="M705 555 C750 555 747 382 795 382"/>
+  <path class="edge" d="M885 435 L885 525"/>
+  <path class="edge" d="M975 577 C1010 577 1025 427 1065 427"/>
+  <path class="edge" d="M1275 427 L1320 427"/>
+  <path class="edge" d="M1535 427 C1560 427 1545 675 1450 675"/>
+  <path class="edge" d="M225 560 C510 650 775 270 1065 237"/>
+  <path class="edge" d="M885 330 C950 300 1000 240 1065 237"/>
+  <path class="edge" d="M975 577 C1090 570 1110 280 1065 237"/>
+  <path class="edge" d="M1275 237 L1320 237"/>
+  <path class="edge" d="M1428 285 C1428 460 1375 520 1320 625"/>
+  <path class="edge" d="M1170 285 C1170 430 1180 520 1230 625"/>
+  <path class="edge-dashed" d="M505 680 C370 640 370 530 505 480"/>
+  <text class="edge-label" x="750" y="530">Sums &amp; Counts → checkpoint</text>
+  <text class="edge-label" x="900" y="500">gom 129 tháng</text>
+  <text class="edge-label" x="505" y="655">bằng chứng runtime</text>
+  <text class="edge-label" x="625" y="235">download</text>
+  <text class="edge-label" x="890" y="340">lookup</text>
+  <text class="edge-label" x="350" y="185">từng tháng</text>
+</svg>

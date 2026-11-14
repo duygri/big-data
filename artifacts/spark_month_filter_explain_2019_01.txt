@@ -1,0 +1,61 @@
+Spark version: 4.0.5
+Source pickup type: TimestampNTZType()
+File: /content/data_raw/yellow_tripdata_2019-01.parquet
+Current cast-then-filter PushedFilters: ['PushedFilters: [IsNotNull(tpep_pickup_datetime), GreaterThanOrEqual(tpep_pickup_datetime,2019-01-01T00:00), LessThan(tpep_pickup_datetime,2019-02-01T00:00)]']
+Original-column pre-cast PushedFilters: ['PushedFilters: [IsNotNull(tpep_pickup_datetime), GreaterThanOrEqual(tpep_pickup_datetime,2019-01-01T00:00), LessThan(tpep_pickup_datetime,2019-02-01T00:00)]']
+
+=== CURRENT: cast then filter ===
+== Physical Plan ==
+* Project (4)
++- * Filter (3)
+   +- * ColumnarToRow (2)
+      +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+Batched: true
+Location: InMemoryFileIndex [file:/content/data_raw/yellow_tripdata_2019-01.parquet]
+PushedFilters: [IsNotNull(tpep_pickup_datetime), GreaterThanOrEqual(tpep_pickup_datetime,2019-01-01T00:00), LessThan(tpep_pickup_datetime,2019-02-01T00:00)]
+ReadSchema: struct<tpep_pickup_datetime:timestamp_ntz,tpep_dropoff_datetime:timestamp_ntz,passenger_count:double,trip_distance:double,PULocationID:bigint,payment_type:bigint,fare_amount:double,tip_amount:double,total_amount:double>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+
+(3) Filter [codegen id : 1]
+Input [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+Condition : ((isnotnull(tpep_pickup_datetime#1) AND (tpep_pickup_datetime#1 >= 2019-01-01 00:00:00)) AND (tpep_pickup_datetime#1 < 2019-02-01 00:00:00))
+
+(4) Project [codegen id : 1]
+Output [9]: [cast(tpep_pickup_datetime#1 as timestamp) AS tpep_pickup_datetime#19, cast(tpep_dropoff_datetime#2 as timestamp) AS tpep_dropoff_datetime#20, cast(passenger_count#3 as int) AS passenger_count#21, trip_distance#4, cast(PULocationID#7L as int) AS pulocationid#23, cast(payment_type#9L as int) AS payment_type#24, fare_amount#10, tip_amount#13, total_amount#16]
+Input [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+
+
+
+=== CANDIDATE: filter source column before cast ===
+== Physical Plan ==
+* Project (4)
++- * Filter (3)
+   +- * ColumnarToRow (2)
+      +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+Batched: true
+Location: InMemoryFileIndex [file:/content/data_raw/yellow_tripdata_2019-01.parquet]
+PushedFilters: [IsNotNull(tpep_pickup_datetime), GreaterThanOrEqual(tpep_pickup_datetime,2019-01-01T00:00), LessThan(tpep_pickup_datetime,2019-02-01T00:00)]
+ReadSchema: struct<tpep_pickup_datetime:timestamp_ntz,tpep_dropoff_datetime:timestamp_ntz,passenger_count:double,trip_distance:double,PULocationID:bigint,payment_type:bigint,fare_amount:double,tip_amount:double,total_amount:double>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+
+(3) Filter [codegen id : 1]
+Input [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+Condition : ((isnotnull(tpep_pickup_datetime#1) AND (tpep_pickup_datetime#1 >= 2019-01-01 00:00:00)) AND (tpep_pickup_datetime#1 < 2019-02-01 00:00:00))
+
+(4) Project [codegen id : 1]
+Output [9]: [cast(tpep_pickup_datetime#1 as timestamp) AS tpep_pickup_datetime#29, cast(tpep_dropoff_datetime#2 as timestamp) AS tpep_dropoff_datetime#30, cast(passenger_count#3 as int) AS passenger_count#31, trip_distance#4, cast(PULocationID#7L as int) AS pulocationid#33, cast(payment_type#9L as int) AS payment_type#34, fare_amount#10, tip_amount#13, total_amount#16]
+Input [9]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3, trip_distance#4, PULocationID#7L, payment_type#9L, fare_amount#10, tip_amount#13, total_amount#16]
+
+
