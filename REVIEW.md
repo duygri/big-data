@@ -1,20 +1,13 @@
-# REVIEW.md — TỔNG HỢP KIẾN TRÚC, LUẬN CHỨNG LÝ THUYẾT & CHECKLIST THẨM ĐỊNH ĐỒ ÁN BIG DATA
+# REVIEW.md — ĐỐI CHIẾU KIẾN TRÚC, LÝ THUYẾT VÀ YÊU CẦU ĐỒ ÁN
 
-> **Mục đích tài liệu:** Tài liệu này được biên soạn để cung cấp bức tranh toàn cảnh, chi tiết và có hệ thống về Đồ án môn học Nhập môn Dữ liệu lớn (Big Data). Người dùng có thể chuyển tiếp file này cho các chuyên gia kiến trúc / mô hình AI (như Claude) để độc lập kiểm chứng, rà soát và xác nhận tính đúng đắn về kỹ thuật, phương pháp luận và sự bám sát chương trình lý thuyết.
-> 
-> **Tài liệu tham chiếu trong workspace:**  
-> - [plan.md](file:///d:/bigdata/plan.md) — Kế hoạch tổng thể và lộ trình 6 giai đoạn.  
-> - [RULES.md](file:///d:/bigdata/RULES.md) — Quy tắc kỹ thuật bất biến, rào chắn kinh tế lượng và an toàn Colab.  
-> - [ARCHITECTURE.md](file:///d:/bigdata/ARCHITECTURE.md) — Thiết kế kiến trúc chi tiết, Canonical Schema, Single-Pass sequence.  
-> - [TASKS.md](file:///d:/bigdata/TASKS.md) — Danh mục 19 nhiệm vụ nguyên tử (atomic tasks) kèm Definition of Done (DoD).  
-> - [PROGRESS.md](file:///d:/bigdata/PROGRESS.md) — Sổ tay 11 Quyết định Kiến trúc (ADR-01 đến ADR-11), Data Sanity Log và Risk Matrix.  
+Tài liệu này đối chiếu triển khai NYC Yellow Taxi với slide học phần, báo cáo và artifact thật trong repo. Danh mục thực thi chi tiết nằm ở [TASKS.md](TASKS.md); thiết kế, quy tắc và tiến độ lần lượt ở [ARCHITECTURE.md](ARCHITECTURE.md), [RULES.md](RULES.md), [plan.md](plan.md) và [PROGRESS.md](PROGRESS.md). Cách chạy CLI Colab: [COLAB_RUN.md](COLAB_RUN.md).
 
 ---
 
 ## 1. THÔNG TIN CHUNG VỀ ĐỒ ÁN
 
 *   **Tên đề tài:** Xây dựng Pipeline Phân tích Biến động Lưu lượng, Doanh thu Taxi New York (2016 – 2026) và Dự báo Chuỗi Thời gian 3 Năm Tới bằng Apache Spark.
-*   **Chặng quy trình lựa chọn:** **`Processing → Analytics`** (chặng trung tâm trong Data Pipeline).
+*   **Quy trình trình bày:** đủ bảy giai đoạn `Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action`; phạm vi thực thi từng bước được ghi trong TASKS và sơ đồ ở Mục 4.
 *   **Nguồn dữ liệu:** Dữ liệu hành trình taxi vàng chính thức từ Ủy ban Taxi và Xe công nghệ New York ([NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)).
 *   **Phạm vi thời gian:** 129 tháng liên tục từ **tháng 01/2016 đến tháng 09/2026**.
 *   **Quy mô đã đo:** **689,093,408 dòng vật lý** và **683,841,585 chuyến hợp lệ** sau lọc Tầng A. Dung lượng Parquet nén và mức RAM cần thiết **chưa đo**.
@@ -31,13 +24,13 @@ Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng 
 ### 2.1. Chương 1: Giới thiệu Dữ liệu lớn & Mô hình 5V
 *   **Volume:** Dữ liệu gồm 689,093,408 dòng vật lý và 683,841,585 chuyến hợp lệ. Phiên Spark được kiểm chứng chạy `local[*]` trên một node Colab; đây không phải cụm phân tán thật.
 *   **Velocity:** NYC TLC công bố dữ liệu chuyến đi; dự án tải và xử lý theo lô (batch) từng tháng.
-*   **Variety (Schema Drift):** Sự biến đổi schema qua 10 năm: nửa đầu 2016 dùng tọa độ GPS (thiếu cột `PULocationID`), từ 07/2016 chuyển sang 265 Taxi Zones; kiểu dữ liệu cột biến thiên (`passenger_count` từ double sang int); xuất hiện nhiều loại phụ phí mới. Áp dụng nguyên lý *Schema-on-Read*.
+*   **Variety (Schema Drift):** Sự biến đổi schema qua 10 năm: schema và cách ghi nhận vị trí thay đổi theo thời gian; tệp TLC `2016-01` đã kiểm chứng có `PULocationID`; kiểu dữ liệu cột biến thiên (`passenger_count` từ double sang int); xuất hiện nhiều loại phụ phí mới. Áp dụng nguyên lý *Schema-on-Read*.
 *   **Veracity:** Dữ liệu có bản ghi dị biệt; pipeline áp dụng các quy tắc lọc Tầng A và Tầng B đã định nghĩa, đồng thời ghi nhận kết quả kiểm định chất lượng thực tế.
 *   **Value:** Cung cấp hiểu biết sâu sắc về sự dịch chuyển thị trường sau COVID-19, tác động của phí tắc nghẽn Manhattan 2025 và dự báo kinh tế lượng 3 năm tới.
 
 ### 2.2. Chương 2: Tính toán Song song & Phân tán (Parallel & Distributed Computing)
 *   **Scale-out vs Scale-up:** Thực nghiệm này dùng Spark `local[*]` trên một node Colab, không phải scale-out trên cụm. Xử lý file từng tháng và checkpoint giúp giới hạn phạm vi mỗi lượt; mức RAM đỉnh chưa được đo.
-*   **Khả năng chịu lỗi (Fault Tolerance) & Checkpointing:** Khắc phục rủi ro mất runtime bất ngờ của Colab bằng cơ chế **Idempotent Checkpointing** trên Google Drive. Mỗi tháng sinh ra 1 file JSON độc lập (<100KB). Khi chạy lại, hệ thống tự động bỏ qua các tháng đã có checkpoint, chỉ mất tối đa công sức của 1 tháng đang chạy dở.
+*   **Khả năng chịu lỗi (Fault Tolerance) & Checkpointing:** Khắc phục rủi ro runtime Colab bằng checkpoint ứng dụng JSON theo tháng trên Google Drive. Đây là tệp ứng dụng để tiếp tục ETL, khác `DataFrame/RDD.checkpoint()` của Spark; không cắt lineage Spark.
 
 ### 2.3. Chương 4: Hệ thống Lưu trữ (Storage Systems & Columnar Storage)
 *   **Định dạng Columnar Parquet:** Parquet tổ chức dữ liệu theo cột; pipeline chỉ chọn 9 trường canonical. Mức tiết kiệm I/O và codec nén của các file trong lần chạy này chưa được đo/xác nhận.
@@ -48,8 +41,8 @@ Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng 
 *   **Kiến trúc Động cơ:** Driver và Executor; phân tách công việc theo `Job -> Stage -> Task`.
 *   **Tối ưu hóa Dependency & Shuffle:**
     *   *Narrow Dependency:* `filter()` và `select()` được nối trong cùng pipeline khi phù hợp với kế hoạch thực thi.
-    *   *Broadcast Hash Join (BHJ):* Nhóm zone trước khi nối với bảng tra cứu broadcast, nên join làm việc trên tối đa 265 nhóm zone đã tổng hợp thay vì 689M dòng thô. `groupBy` vẫn phát sinh shuffle nhỏ; `limit(10)` hiện được áp dụng sau join.
-*   **Single-Pass In-Memory Caching:** Gọi `df.cache()` trong bộ nhớ JVM để tính toán đồng thời Tầng A (Dự báo) và Tầng B (Hành vi) trong 1 lượt đọc, sau đó gọi ngay `df.unpersist()` và giải phóng bộ nhớ.
+    *   *Broadcast Hash Join (BHJ):* Trong ETL từng tháng, Spark `groupBy(pulocationid)` ghi zone counts vào checkpoint và có thể shuffle. Mã cuối cộng các checkpoint qua nhiều tháng bằng Python `Counter` (không phải Spark `groupBy`), tạo DataFrame khoảng 265 ID, broadcast-join với lookup khoảng 265 dòng rồi `orderBy().limit(10)`. Join không phải trên 10 dòng.
+*   **Cache:** `df.cache()` giúp tái sử dụng DataFrame cho Tầng A và B; Spark 4 mặc định dùng `MEMORY_AND_DISK_DESER` (DDL_5 slide 30), sau đó gọi `df.unpersist()`.
 *   **Múi giờ Session UTC:** Cố định `spark.sql.session.timeZone = "UTC"` để giữ nguyên giờ địa phương New York ghi trong Parquet, không bị lệch giờ cao điểm do múi giờ local của máy chủ Colab.
 
 ---
@@ -57,7 +50,7 @@ Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng 
 ## 3. GIẢI TRÌNH 7 TIÊU CHÍ ĐỒ ÁN CHUẨN (SLIDE 10)
 
 ### Tiêu chí 1: Quy trình lựa chọn trong pipeline
-*   Chặng: **`Processing → Analytics`**.
+*   Quy trình: **bảy giai đoạn Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action**; Spark ETL là một phần trong luồng này.
 *   Phân định công nghệ: PySpark chạy `local[*]` trên một node để xử lý dữ liệu theo tháng và tổng hợp thành bảng Master 129 điểm (`df_master.parquet`). Sau đó chuyển sang Statsmodels / Prophet (Pandas) để huấn luyện mô hình chuỗi thời gian chuyên biệt. Phiên chạy này không chứng minh triển khai trên cụm Spark phân tán.
 
 ### Tiêu chí 2: Bài toán cụ thể & Tại sao là Big Data
@@ -86,7 +79,7 @@ Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng 
 *   **Ngrok:** Mở đường hầm bảo mật quan sát Spark UI (port 4040).
 
 ### Tiêu chí 6: Sơ đồ luồng xử lý End-to-End
-*(Chi tiết tại Mermaid Diagram ở Mục 6 bên dưới).*
+*(Chi tiết tại sơ đồ Mermaid ở Mục 4).*
 
 ### Tiêu chí 7: Kết quả Demo / Thực nghiệm chứng minh
 1.  *Cross-Validation PySpark vs DuckDB:* Thẩm định trên 3 tháng (`2016-01`, `2019-01`, `2025-01`). Số đếm khớp 100%, tổng tiền sai số tương đối $\le 10^{-9}$, phân bố 24h khớp 100%.
@@ -96,67 +89,60 @@ Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng 
 
 ---
 
-## 4. SƠ ĐỒ LUỒNG DỮ LIỆU TỔNG THỂ (MERMAID DIAGRAM)
+## 4. Sơ đồ luồng dữ liệu bảy giai đoạn
 
 ```mermaid
-flowchart TD
-    subgraph INGESTION["1. TẦNG THU THẬP & LƯU TẠM (Chương 1 & 4)"]
-        CDN["NYC TLC CloudFront CDN (129 Parquet Files)"]
-        SSD["Tải từng tháng về SSD Colab: /content/data_raw/"]
-        DIM["taxi_zone_lookup.csv (265 dòng)"]
-        CDN -->|"Idempotent Downloader (Task 1.3)"| SSD
+flowchart LR
+    subgraph S1["1. Sources"]
+        TLC["NYC TLC Yellow Taxi Parquet"]
+        ZONE["Taxi Zone Lookup"]
     end
-
-    subgraph SPARK["2. TẦNG PYSPARK local[*] TRÊN MỘT NODE (Chương 5)"]
-        SP1["Đọc Parquet: Column Pruning (9 cột chuẩn)"]
-        SP2["Schema Normalizer (cast kiểu, bù null pulocationid)"]
-        SP3["Predicate Pushdown: pickup in [YYYY-MM-01, NEXT_MONTH-01)"]
-        SP4["df.cache() vào RAM JVM"]
-        
-        T_A["【TẦNG A: DỰ BÁO】<br/>Lọc tối thiểu: fare > 0, total 0..1000<br/>BẢO TOÀN passenger_count = 0/null<br/>-> n_trips, sum_distance, sum_fare, sum_total"]
-        T_B["【TẦNG B: HÀNH VI】<br/>Lọc sâu: passenger > 0, duration 1..180m, speed < 65<br/>-> Phân bố (hour, is_weekend)<br/>-> zone_counts, card_tips"]
-        
-        CLEAN["df.unpersist() & Xóa file thô khỏi SSD Colab"]
-
-        SSD --> SP1 --> SP2 --> SP3 --> SP4
-        SP4 --> T_A
-        SP4 --> T_B
-        T_A & T_B --> CLEAN
+    subgraph S2["2. Ingestion"]
+        ING["Tải tháng trên Colab"]
+        MAN["Manifest nguồn<br/>Metadata lịch sử chưa có để trống"]
     end
-
-    subgraph DRIVE["3. TẦNG CHECKPOINT BỀN VỮNG (Chương 2: Fault Tolerance)"]
-        CHK["129 Checkpoints: checkpoint_YYYY_MM.json (<100KB)"]
-        MST["df_master.parquet (129 dòng dữ liệu thuần túy)"]
-        T_A & T_B -->|"Lưu độc lập từng tháng lên Drive (Task 2.3)"| CHK
-        CHK -->|Gom lũy kế tại Task 2.4| MST
+    subgraph S3["3. Storage"]
+        RAW["Raw Parquet trên SSD tạm"]
+        BR["Bronze: manifest, không chứa raw"]
+        CHECK["Checkpoint ứng dụng + master trên Drive"]
+        SIL["Silver: master tháng"]
+        GOLD["Gold: analytics/model/decision CSV"]
     end
-
-    subgraph ANALYTICS["4. TẦNG PHÂN TÍCH & DỰ BÁO CHUYÊN BIỆT"]
-        AN1["Phân tích Top 10 Zone (Task 3.1)"]
-        AN2["Phân tích Phân bố 24h & Tip thẻ (Task 3.2)"]
-        REG["Tạo 2 biến Regime tại Task 4.1:<br/>regime_covid_shock & regime_post_covid_shift"]
-        MDL["Huấn luyện & Backtest 36 tháng (Task 4.2 & 4.3):<br/>- Baseline Seasonal Naive (lặp 12 tháng cuối Train)<br/>- Holt-Winters / ETSModel (có CI 95%)<br/>- SARIMAX (2 regime, bỏ phí tắc nghẽn)<br/>- Prophet (changepoints COVID)"]
-
-        CHK --> AN1
-        DIM -.->|"Broadcast Hash Join"| AN1
-        CHK --> AN2
-        MST --> REG --> MDL
+    subgraph S4["4. Processing"]
+        SP["PySpark local[*], một máy"]
+        FIL["Schema + filter tháng + Tầng A/B"]
+        AGG["Aggregation theo tháng"]
     end
-
-    subgraph SERVING["5. DỰ BÁO TƯƠNG LAI & MINH CHỨNG"]
-        FC1["Tái huấn luyện toàn kỳ 129 tháng (Task 5.1)<br/>(Bổ sung biến policy_congestion_fee)"]
-        FC2["Dự báo độc lập: Trips & RevPerTrip (CI 95%)"]
-        FC3["Dự báo điểm Nhất quán Toán học:<br/>TotalRevenue = Trips x RevPerTrip"]
-        OUT["Báo cáo Word + 4 Ảnh Spark UI Ngrok + forecast_taxi_3years.png"]
-
-        MDL -->|Chọn mô hình thắng Baseline| FC1 --> FC2 --> FC3 --> OUT
-        SP4 -.->|"Ngrok Tunnel Port 4040"| OUT
+    subgraph S5["5. Analytics"]
+        A["Analytics zone/giờ/tip/doanh thu"]
+        M["Backtest 36 tháng + forecast 36 tháng"]
     end
+    subgraph S6["6. Presentation"]
+        DASH["Dashboard HTML tự chứa, offline"]
+        REPORT["DOCX/PDF, biểu đồ, Spark UI evidence"]
+    end
+    subgraph S7["7. Decision/Action"]
+        P95["P95: 24 tháng hiệu chỉnh → 12 tháng holdout"]
+        Q["Review queue cho người phụ trách"]
+    end
+    TLC --> ING --> RAW --> SP --> FIL --> AGG --> CHECK
+    ING --> MAN --> BR
+    CHECK --> SIL
+    ZONE --> A
+    CHECK --> A
+    SIL --> M
+    A --> GOLD
+    M --> GOLD
+    GOLD --> DASH
+    M --> P95 --> Q --> GOLD
+    GOLD --> REPORT
 ```
+
+`local[*]` là xử lý song song trong một máy Colab, không phải cluster đa node. Checkpoint JSON theo tháng là checkpoint ứng dụng. Bronze chỉ lập danh mục nguồn; raw vẫn ở TLC và không được giữ trong lớp Bronze. CLI dựng lớp downstream từ CSV sẵn có, không chạy lại Spark.
 
 ---
 
-## 5. BẢNG TỔNG HỢP 11 QUYẾT ĐỊNH KIẾN TRÚC (ADR-01 ĐẾN ADR-11)
+## 5. Bảng quyết định kiến trúc (ADR-01 đến ADR-15)
 
 | Mã ADR | Tiêu đề Quyết định | Bối cảnh & Vấn đề | Quyết định Kỹ thuật Chính |
 | :---: | :--- | :--- | :--- |
@@ -164,60 +150,42 @@ flowchart TD
 | **ADR-02** | Lọc Timestamp Range giữ Predicate Pushdown | Hàm `year()`/`month()` làm mất pushdown Parquet | Dùng dải chuỗi nửa đóng nửa mở `pickup >= 'YYYY-MM-01' AND pickup < 'NEXT_MONTH-01'`. |
 | **ADR-03** | Associative Aggregation (Tổng & Số đếm) | Lưu giá trị trung bình ở checkpoint gây nghịch lý Simpson | Checkpoint chỉ lưu Sums và Counts, triệt tiêu sai số khi cộng dồn toàn kỳ. |
 | **ADR-04** | Tránh bẫy biến giả & Cố định Train/Test | Đưa 3 biến COVID gây đa cộng tuyến hoàn hảo; chia mốc cũ làm lệch biến phí | Bỏ `pre_covid` làm nhóm cơ sở. Cố định Train: 01/2016–09/2023, Test: 10/2023–09/2026. |
-| **ADR-05** | Chuyển tiếp PySpark sang Pandas Time-Series | Spark MLlib không tối ưu cho chuỗi đơn biến 129 điểm | Dùng Spark tổng hợp dữ liệu chuyến thành bảng Master 129 dòng, rồi chuyển sang Statsmodels/Prophet. |
+| **ADR-05** | Spark ETL → Pandas time series | Mô hình có 129 điểm tháng; DDL_5 slide 9 ghi workload nhỏ có thể không phù hợp khi overhead phân tán vượt lợi ích | Spark tổng hợp dữ liệu; Statsmodels/Prophet chạy trên master nhỏ. `local[*]` một node. |
 | **ADR-06** | Cố định Múi giờ UTC Session & Kiểm chứng | Giờ Parquet là giờ NY; múi giờ máy chủ Colab làm dịch chuyển đỉnh cao điểm | Đặt `session.timeZone = "UTC"`. Bắt buộc so sánh phân bố 24h giữa Spark và DuckDB trên 2019-01. |
 | **ADR-07** | Thống nhất Audit & Tách 2 Tỷ lệ Loại trừ | Trộn lẫn giữa lỗi ingestion (tháng ma) và lỗi nghiệp vụ (Tầng A) | Thống nhất tên biến audit. Tách riêng tỷ lệ tháng ma ($<1\%$) và tỷ lệ loại Tầng A ($<5\%$). |
-| **ADR-08** | Chuẩn hóa Baseline Seasonal Naive & Liêm chính | Nguy cơ overfitting / data leakage nếu tinh chỉnh tham số trên Test set | Cố định Baseline lặp 12 tháng cuối Train. Cấm sửa tham số theo Test. Nếu không thắng Baseline, dùng Baseline làm dự báo. |
+| **ADR-08** | Seasonal Naive và liêm chính | Tránh data leakage | Chọn MAPE thấp nhất theo chuỗi; Seasonal Naive hợp lệ khi là mô hình tốt nhất. Không tinh chỉnh trên Test. |
 | **ADR-09** | Xử lý Khoảng tin cậy CI cho Holt-Winters | Class `ExponentialSmoothing` không tích hợp tính CI sẵn | Dùng `ETSModel` hoặc mô phỏng nếu Holt-Winters cần CI 95%. Tổng doanh thu dùng Point Forecast. |
-| **ADR-10** | Đối chiếu Logic Độc lập (Cross-Validation) | Cần chứng minh tính đúng đắn của code PySpark trước khi chạy hàng loạt | Viết script DuckDB đối chiếu trên 3 tháng (2016-01, 2019-01, 2025-01): số đếm khớp 100%, tiền sai số $\le 10^{-9}$. |
-| **ADR-11** | Kích hoạt Biến Phí Tắc nghẽn khi Tái Huấn luyện | Biến phí 2025 có phương sai = 0 trong Train Backtest nhưng là thực tế ở tương lai | Khi tái huấn luyện 129 tháng ở Task 5.1, thêm biến `policy_congestion_fee` (=1 từ 01/2025 và tương lai); nêu rõ giới hạn nghiên cứu. |
+| **ADR-10** | Đối chiếu độc lập bằng DuckDB | Cần kiểm chứng bộ lọc, ép kiểu, giờ và tiền | Đối chiếu 2016-01, 2019-01, 2025-01; tệp 2016-01 đã kiểm chứng có `PULocationID`; số đếm khớp, sai số tiền ≤ 10⁻⁹. |
+| **ADR-11** | Giới hạn diễn giải offset phí | `revenue_per_trip` được chọn bằng Seasonal Naive | Mã trừ offset cộng tính trước bước lặp mùa rồi cộng lại; offset hằng triệt tiêu. Không tuyên bố đo đầy đủ/nhân quả tác động phí. |
+
+
+| **ADR-12** | Đếm dòng bằng footer | Tránh quét Parquet lần hai | Dùng `pq.ParquetFile(...).metadata.num_rows`. |
+| **ADR-13** | Hiệu chỉnh ngưỡng P95 | Cần giữ holdout độc lập | P95 APE trên 24 tháng đầu; áp dụng cho 12 tháng cuối; forecast chưa có actual ở trạng thái chờ. |
+| **ADR-14** | CLI chạy downstream | ETL 129 tháng đã có kết quả | CLI đọc CSV, không tải Parquet, chạy Spark hoặc huấn luyện lại. |
+| **ADR-15** | Metadata lịch sử trung thực | Checkpoint cũ không có hash/time | Để trống trường chưa quan sát; chỉ ghi cho lần nạp mới. |
 
 ---
 
 ## 6. HIỆN TRẠNG DỰ ÁN & DANH MỤC NHIỆM VỤ (TASKS STATUS)
 
 ### 6.1. Hiện trạng triển khai
-*   **Mã nguồn và thực thi:** Lần chạy ETL 129 tháng, phân tích, backtest và forecast được ghi trong runtime ngày 2026-11-13. Phiên Colab ngày 2026-11-14 đã thêm `NGROK_AUTH_TOKEN`, mở được Spark UI và chạy preflight một tháng. Spark chạy `local[*]` trên một node Colab, không phải cụm phân tán thật.
-*   **Task 1.2:** Đã hoàn thành ngày 2026-11-14: Spark 4.0.5 khởi động và Ngrok mở Spark UI.
-*   **Task 6.1:** Còn mở. Đã quan sát/chụp DAG, Stages, Shuffle, Memory trong phiên điều khiển, nhưng bốn ảnh chưa được lưu thành tệp trong workspace và chưa đưa vào phụ lục báo cáo. Physical plan tháng `2019-01` có `PushedFilters` ở cả cách lọc hiện tại và ứng viên lọc cột nguồn trước cast; file kết quả nằm trong `artifacts/`.
-*   **Task 6.2:** Bản DOCX/PDF tại workspace đã có nguồn dữ liệu, sơ đồ luồng, bảy biểu đồ và lưu ý về forecast, Spark `local[*]` một node, Seasonal Naive và CI rộng. Task còn mở đến khi bốn ảnh Spark UI được lưu thành tệp và chèn vào phụ lục; số liệu preflight một tháng được phân biệt với runtime toàn kỳ 2026-11-13.
 
-### 6.2. Danh mục 19 Tasks phân công theo 5 Thành viên
+- ETL 129 tháng, analytics, backtest và forecast toàn kỳ được ghi trong runtime ngày 2026-11-13. Phiên preflight Colab ngày 2026-11-14 xác nhận Spark 4.0.5, Spark UI qua Ngrok và chạy một tháng mẫu.
+- Task 6.1 và 6.2 hoàn tất ngày 2026-11-14: bốn ảnh Spark UI được lưu trong `evidence/`, chèn vào phụ lục C; báo cáo hiện hành ở repo có liên kết trong README.
+- Các task bổ sung 1.5, 1.6, 2.6, 6.3 và 7.1 có mã/đầu ra downstream trong repo. Task 3.4 còn mở để backfill zone counts 01–06/2016.
+- Danh mục chính thức có **26 task: 25 hoàn thành, 1 còn mở**. Bảng owner, phụ thuộc, DoD và trạng thái đầy đủ tại [TASKS.md](TASKS.md); không nhân đôi bảng dễ lệch.
+- Scope Top 10 hiện tại là 2016-07–2026-09 do cutoff bước tổng hợp. Tệp `2016-01` có pickup IDs nhưng chưa có output backfill cho đủ sáu tháng đầu.
 
-| Mã Task | Tên Nhiệm vụ | Owner | Phụ thuộc | Tiêu chí Hoàn thành Đo được (DoD) |
-| :---: | :--- | :---: | :---: | :--- |
-| **1.1** | Khởi tạo Colab & Mount Google Drive | Thành viên 1 | Không | Mount thành công, thư mục `checkpoints_taxi/` hiển thị trên Drive. |
-| **1.2** | Cấu hình SparkSession UTC & Ngrok | Thành viên 1 | Task 1.1 | `spark.version` hiển thị, link Ngrok mở được Spark UI port 4040. |
-| **1.3** | Idempotent Downloader & Zone Lookup | Thành viên 1 | Task 1.1 | `taxi_zone_lookup.csv` đủ 265 dòng, hàm bỏ qua tải nếu có checkpoint. |
-| **1.4** | Benchmark 2 Tháng & Đối chiếu DuckDB | Thành viên 1 | Task 2.3 | Đo tốc độ dòng/giây; đối chiếu 3 tháng khớp 100% số đếm, tiền sai số $\le 10^{-9}$. |
-| **2.1** | Xây dựng Schema Normalizer (9 cột) | Thành viên 2 | Task 1.2, 1.3 | Test trên `2016-01` (bù null zone) và `2024-01` ra đúng 9 cột canonical. |
-| **2.2** | Bộ Lọc Pushdown Range & Lọc 2 Tầng | Thành viên 2 | Task 2.1 | Không có tháng ma, bảo toàn chuyến 0 khách ở Tầng A; `.explain()` thấy `PushedFilters`. |
-| **2.3** | Single-Pass Cache, Aggregator & Unpersist | Thành viên 2 | Task 2.2 | Xuất `checkpoint_YYYY_MM.json` đúng chuẩn audit; xóa file thô giải phóng SSD. |
-| **2.4** | Vòng lặp 129 Tháng & Xuất Bảng Master | Thành viên 2 | Task 1.4, 2.3 | Đủ 129 checkpoints; xuất `df_master.parquet` thuần túy (có `file_rows_total`, chưa có regime). |
-| **2.5** | Data Sanity Checks Toàn kỳ | Thành viên 3 | Task 2.4 | Đáy COVID 04/2020 sụt $>70\%$; tháng ma $<1\%$; Tầng A $<5\%$; kiểm chứng volume. |
-| **3.1** | Phân tích Top 10 Zone (Broadcast Join) | Thành viên 3 | Task 2.5 | Bảng Top 10 kèm % thị phần (mẫu số $\sum \text{zone\_counts}$); DAG thấy `BroadcastHashJoin`. |
-| **3.2** | Phân bố 24h & Tỷ lệ Tip Thẻ | Thành viên 3 | Task 2.5 | Đồ thị 24h tách ngày thường vs cuối tuần; bảng tỷ lệ tip qua thẻ qua từng năm. |
-| **3.3** | Phân tích Doanh thu Danh nghĩa vs Cước/chuyến | Thành viên 3 | Task 2.5 | Đồ thị so sánh tăng trưởng; giải trình trung tính bước nhảy phí tắc nghẽn 2025. |
-| **4.1** | Lập Bảng Master Pandas & 2 Biến Regime | Thành viên 4 | Task 2.4 (Mock §4) | Bổ sung `regime_covid_shock` và `regime_post_covid_shift`; kiểm tra không có đa cộng tuyến. |
-| **4.2** | Cố định Train/Test & Baseline Seasonal Naive | Thành viên 4 | Task 4.1 | Train: 01/2016–09/2023, Test: 10/2023–09/2026. Tính RMSE/MAE/MAPE của Baseline. |
-| **4.3** | Huấn luyện & Đánh giá Độc lập trên Test | Thành viên 4 | Task 4.2 | Bảng so sánh 3 mô hình vs Baseline; ETSModel cho CI Holt-Winters; chấp nhận trung thực nếu không thắng. |
-| **5.1** | Tái Huấn luyện Toàn kỳ & Dự báo Nhất quán | Thành viên 4 | Task 4.3 | Thêm biến `policy_congestion_fee`; dự báo độc lập Trips & Rev/Trip (CI 95%), nhân ra Total Revenue điểm. |
-| **5.2** | Trực quan hóa Đồ thị Toàn diện | Thành viên 4 | Task 5.1 | File ảnh độ phân giải cao `forecast_taxi_3years.png` nối liền 10 năm lịch sử và 3 năm dự báo. |
-| **6.1** | Trích xuất Minh chứng Spark UI Ngrok | Thành viên 5 | Task 1.2, 2.4 | Bộ 4 ảnh Spark UI (DAG, Stages, Shuffle, Memory) và đoạn trích `.explain()`. |
-| **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | Tất cả | Báo cáo hoàn chỉnh (`.docx`/`.pdf`), số liệu khớp 100% với notebook thực thi. |
+### 6.2. Quy trình đã có trong repo
 
----
+| Giai đoạn | Artifact/thành quả |
+|---|---|
+| Sources | TLC Yellow Taxi Parquet và Taxi Zone Lookup |
+| Ingestion | Downloader theo tháng, manifest; metadata lịch sử chưa thu thập để trống |
+| Storage | Checkpoint/master Drive; Bronze manifest-only; Silver/Gold từ CSV |
+| Processing | Spark `local[*]` một máy, schema, lọc, aggregation và sanity check |
+| Analytics | Analytics hành vi, backtest 36 tháng và forecast 36 tháng |
+| Presentation | 7 biểu đồ dữ liệu thật, báo cáo hiện hành, dashboard HTML offline |
+| Decision/Action | P95, review queue có người phụ trách; không tự động hành động |
 
-## 7. CHECKLIST KIỂM ĐỊNH DÀNH CHO CLAUDE (EXTERNAL REVIEW QUESTIONS)
-
-Khi gửi tài liệu này sang Claude, người dùng có thể yêu cầu Claude tập trung kiểm chứng các câu hỏi bản lề sau:
-
-1.  **Về Khung Kinh tế lượng:** Việc loại bỏ `regime_pre_covid` làm nhóm cơ sở xử lý bẫy biến giả (Dummy Variable Trap) như thế nào? Việc phân tách Train (01/2016–09/2023) và Test (10/2023–09/2026) ảnh hưởng ra sao đến phương sai của các biến can thiệp trong tập Train?
-2.  **Về Xử lý Phí Tắc nghẽn 2025:** Việc bỏ biến `policy_congestion_fee` trong Backtest nhưng đưa lại vào khi tái huấn luyện toàn kỳ 129 tháng để dự báo tương lai (Task 5.1), kèm công khai giải trình như một giới hạn nghiên cứu, có hợp lý và phản ánh đúng thực tế không?
-3.  **Về Tính Nhất quán Toán học:** Dự báo độc lập số chuyến và doanh thu trên chuyến (kèm CI 95%), rồi suy ra tổng doanh thu bằng tích hai dự báo điểm có những hệ quả nào khi so với mô hình hóa tổng doanh thu độc lập?
-4.  **Về Tính Bền bỉ trên Google Colab & Drive:** Với cơ chế tải file tháng về SSD tạm, cache trong JVM, ghi checkpoint nhỏ lên Drive rồi xóa file thô, các giới hạn tài nguyên nào cần được theo dõi để xử lý đủ 129 tháng an toàn?
-5.  **Về Chuẩn mực Kỹ nghệ Dữ liệu Spark:** Kỹ thuật lọc dải thời gian `[YYYY-MM-01, NEXT_MONTH-01)` để giữ Predicate Pushdown và cơ chế gom nhóm cục bộ kết hợp `BroadcastHashJoin` trên 265 zones có đúng chuẩn Best Practice của Apache Spark không?
-6.  **Về Sự Phù hợp với Học phần Nhập môn Big Data:** Việc dùng Spark `local[*]` để xử lý dữ liệu theo tháng, rồi dùng Statsmodels/Prophet trên chuỗi tháng 129 điểm, có những ưu điểm và giới hạn nào so với Spark MLlib hoặc cụm Spark phân tán?
-
----
-*Tài liệu được khởi tạo và đồng bộ tại workspace `d:\bigdata\REVIEW.md`.*
+**Khoảng trống hiện tại:** Top 10 chưa bao gồm sáu tháng đầu 2016; không thay biểu đồ/phần trăm cho đến khi Task 3.4 tạo và đối soát dữ liệu mới.

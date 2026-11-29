@@ -13,8 +13,8 @@
 |---|---|
 | Sources | NYC TLC Yellow Taxi Trip Records và Taxi Zone Lookup. |
 | Ingestion | Notebook Colab tải Parquet theo tháng; lần nạp mới ghi nguồn, kích thước, SHA-256 và thời điểm quan sát. |
-| Storage | Parquet thô ở SSD tạm Colab; checkpoint JSON và `df_master` lưu trên Drive. Các lớp `data/bronze`, `data/silver`, `data/gold` được dựng từ artifact CSV. |
-| Processing | PySpark chuẩn hóa schema, áp dụng bộ lọc hai tầng và tổng hợp theo tháng. Spark hiện chạy `local[*]` trên một runtime Colab, không phải cluster. |
+| Storage | Raw Parquet chỉ nằm trên SSD tạm Colab rồi bị xóa. Bronze là manifest tham chiếu, không giữ raw; Silver là master; Gold là analytics, model và decision CSV dựng từ artifact đã có. |
+| Processing | PySpark chuẩn hóa schema, lọc hai tầng và tổng hợp theo tháng. `local[*]` là xử lý song song trên một máy Colab, không phải cụm phân tán. |
 | Analytics | CSV phân tích, backtest 36 tháng và dự báo 36 tháng tương lai. Không tính lại mô hình khi chạy CLI. |
 | Presentation | Dashboard HTML tự chứa, có biểu đồ, bộ lọc thời gian và bảng chi tiết; có thể tải xuống để mở offline. |
 | Decision/Action | Bảng rà soát đề xuất cho người phụ trách. Hệ thống không tự gửi cảnh báo hay điều khiển taxi. |
@@ -47,9 +47,20 @@ Ngưỡng P95 được tính từ APE tổng tiền của 24 tháng kiểm đị
 
 36 tháng từ `2026-10` đến `2029-09` là dự báo, chưa có actual nên không phát cảnh báo. Nguồn chỉ có khoảng 95% riêng cho số chuyến và USD/chuyến; không suy ra khoảng tổng tiền bằng cách nhân hai dải.
 
+## Tài liệu trong repo
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): sơ đồ và thiết kế bảy giai đoạn.
+- [RULES.md](RULES.md): quy tắc dữ liệu, Spark, dashboard và rà soát.
+- [plan.md](plan.md): kế hoạch theo pipeline.
+- [TASKS.md](TASKS.md): task và tiêu chí hoàn thành.
+- [PROGRESS.md](PROGRESS.md): kết quả kiểm định và quyết định kỹ thuật.
+- [REVIEW.md](REVIEW.md): đối chiếu đồ án và giới hạn.
+- [COLAB_RUN.md](COLAB_RUN.md): cách chạy CLI trong Colab.
+- [Đặc tả pipeline](docs/superpowers/specs/full-pipeline-nyc-tlc.md): yêu cầu và tiêu chí nghiệm thu.
+
 ## Nguồn và giới hạn
 
 - Master, phân tích, backtest, forecast, biểu đồ và bằng chứng Spark hiện có nằm trong `artifacts/` và `evidence/`.
-- Raw Parquet không được đóng gói. Với 129 tháng lịch sử, manifest dựa trên master và checkpoint; không dựng lại hash hoặc thời điểm chưa từng lưu.
+- Raw Parquet không được đóng gói. Bronze chỉ là manifest tham chiếu, không phải raw landing zone. Với 129 tháng lịch sử, hash/thời điểm chưa từng lưu được để trống, không dựng lại.
 - Dữ liệu tiền là USD danh nghĩa. Quy trình xử lý theo lô tháng; đồ án không dùng Kafka/streaming.
-- `PROGRESS.md`, `TASKS.md`, `REVIEW.md` và `ARCHITECTURE.md` ghi lại tiến độ, kiểm định, thiết kế và giới hạn thực nghiệm.
+- Top 10 hiện cộng zone counts từ `2016-07` đến `2026-09` do cutoff trong bước tổng hợp; tệp TLC `2016-01` đã kiểm chứng có `PULocationID`, nhưng Task 3.4 backfill sáu tháng đầu còn mở. Không coi biểu đồ hiện tại là đủ 2016–2026.

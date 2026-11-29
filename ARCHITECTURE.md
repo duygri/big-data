@@ -1,79 +1,64 @@
 # ARCHITECTURE.md — THIẾT KẾ KIẾN TRÚC HỆ THỐNG DỮ LIỆU LỚN (BẢN CHUẨN KỸ NGHỆ DỮ LIỆU)
 
-> **Chặng quy trình:** `Processing → Analytics`  
+> **Quy trình:** `Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action`
 > **Dự án:** Xử lý và Phân tích Dữ liệu Vận tải Taxi New York (2016 – 2026) & Dự báo Chuỗi Thời gian 3 Năm Tới  
 > **Nền tảng:** Apache Spark (PySpark), Google Colab, Google Drive, Statsmodels/Prophet  
 
 ---
 
-## 1. Tổng quan Kiến trúc Hệ thống (System Architecture Overview)
+## 1. Tổng quan Kiến trúc Hệ thống
 
-Hệ thống được thiết kế theo mô hình **Xử lý Đơn lượt (Single-Pass Processing)** và **Lưu trữ Cục bộ Tạm thời (Ephemeral Ingestion with Persistent Checkpointing)** nhằm tối ưu hóa triệt để tài nguyên hạn chế của Google Colab (2 vCPUs, ~12 GB RAM, 15 GB Drive miễn phí).
+Đồ án được mô tả theo đủ bảy giai đoạn của pipeline. Phần ETL 129 tháng chạy bằng Spark `local[*]` trên một runtime Colab, tức xử lý song song trên một máy; đây không phải Spark cluster phân tán. CLI Colab dựng các lớp dữ liệu, hàng đợi rà soát và dashboard từ CSV/artifact đã có, không chạy lại ETL Spark.
 
 ```mermaid
-flowchart TD
-    subgraph S1["1. Ingestion & Ephemeral Storage Layer"]
-        A1["NYC TLC CloudFront CDN (129 Parquet Files)"]
-        A2["Tải từng file về SSD Colab: /content/data_raw/"]
-        A3["taxi_zone_lookup.csv (Dimension Table - 265 rows)"]
-        A1 --> A2
+flowchart LR
+    subgraph S1["1. Sources"]
+        TLC["NYC TLC Yellow Taxi Parquet"]
+        LOOKUP["Taxi Zone Lookup"]
     end
-
-    subgraph S2["2. Distributed Single-Pass Engine (Apache Spark)"]
-        B0["SparkSession Config: timeZone = 'UTC', driver.memory = '4g'"]
-        B1["Schema Normalizer (9 Canonical Columns, Type Casting)"]
-        B2["Pushdown Range Filter: [YYYY-MM-01, NEXT_MONTH-01)"]
-        B3["df.cache() in JVM Memory"]
-        B4["Tier A: Minimal Forecast Filter"]
-        B5["Tier B: Deep Behavioral Filter (duration > 0, speed < 65)"]
-        B6["df.unpersist() & Xóa file thô khỏi /content/data_raw/"]
-        
-        B0 --> B1
-        A2 --> B1
-        B1 --> B2
-        B2 --> B3
-        B3 --> B4
-        B3 --> B5
-        B4 & B5 --> B6
+    subgraph S2["2. Ingestion"]
+        GET["Tải theo tháng trong Colab"]
+        MAN["Manifest nguồn: kích thước, SHA-256, thời điểm<br/>Các checkpoint cũ chưa có hash giữ trống"]
     end
-
-    subgraph S3["3. Checkpointing Layer (Google Drive)"]
-        C1["Monthly Associative Metrics: n_trips, sum_distance, sum_fare, sum_total"]
-        C2["Behavioral Metrics: (hour, is_weekend), n_card, sum_tip_card, sum_fare_card"]
-        C3["checkpoint_YYYY_MM.json (Drive: ~100KB/file)"]
-        C4["Communication File: df_master.parquet (Drive)"]
-        
-        B4 --> C1
-        B5 --> C2
-        C1 & C2 --> C3
-        C3 --> C4
+    subgraph S3["3. Storage"]
+        RAW["Raw Parquet trên SSD tạm<br/>Xóa sau khi ETL"]
+        BR["Bronze: manifest tham chiếu<br/>Không lưu raw"]
+        SIL["Silver: master tháng 129 dòng"]
+        GOLD["Gold: analytics, model, decision CSV"]
+        CHK["Checkpoint JSON + df_master trên Drive"]
     end
-
-    subgraph S4["4. Analytics & Econometric Modeling Subsystem"]
-        D1["Master Time-Series Assembler (Reads df_master.parquet)"]
-        D2["Top 10 Zone Aggregation on Checkpoints"]
-        D3["Regime Engineering (covid_shock, post_covid_shift)"]
-        D4["Econometric Models (Baseline Seasonal Naive, Holt-Winters, SARIMAX, Prophet)"]
-        
-        C4 --> D1
-        C3 --> D2
-        A3 -.->|"Broadcast Hash Join"| D2
-        D1 --> D3
-        D3 --> D4
+    subgraph S4["4. Processing"]
+        SP["PySpark local[*]<br/>Một máy, xử lý song song"]
+        CLEAN["Chuẩn hóa, lọc tháng, Tầng A/B"]
+        AGG["Tổng hợp tháng và ghi checkpoint"]
     end
-
-    subgraph S5["5. Evaluation, Forecasting & Observability"]
-        E1["Backtest 36 Months (10/2023 - 09/2026: Phân đoạn Congestion Fee)"]
-        E2["Consistent Forecast: trips & rev/trip (CI 95%) -> Point total_revenue (10/2026 - 09/2029)"]
-        E3["Spark UI Observability via Ngrok Tunnel (Port 4040)"]
-        E4["Visualization & Executive Report (Seaborn, Matplotlib)"]
-        
-        D4 --> E1
-        D4 --> E2
-        B3 -.->|"Port 4040"| E3
-        E1 & E2 --> E4
+    subgraph S5["5. Analytics"]
+        ANA["Top zone, giờ, tip, doanh thu"]
+        BT["Backtest 36 tháng và forecast 36 tháng"]
     end
+    subgraph S6["6. Presentation"]
+        DASH["Dashboard HTML tự chứa, chạy offline"]
+    end
+    subgraph S7["7. Decision / Action"]
+        P95["P95 APE: hiệu chỉnh 24 tháng, rà 12 tháng"]
+        QUEUE["Hàng đợi đề xuất để người phụ trách xem<br/>Không tự gửi cảnh báo/hành động"]
+    end
+    TLC --> GET
+    GET --> RAW
+    GET --> MAN --> BR
+    RAW --> SP --> CLEAN --> AGG --> CHK
+    CHK --> SIL
+    LOOKUP --> ANA
+    CHK --> ANA
+    SIL --> BT
+    ANA --> GOLD
+    BT --> GOLD
+    GOLD --> DASH
+    BT --> P95 --> QUEUE
+    QUEUE --> GOLD
 ```
+
+**Lưu trữ:** Bronze của bản CLI là `source_manifest.csv`, chỉ ghi nhận nguồn. Parquet thô nằm tạm trên SSD Colab trong lần ETL và không được đóng gói vào repo. Silver/Gold là các CSV được dựng từ dữ liệu/artifact đã xử lý; CLI không tạo lại checkpoint Spark.
 
 ---
 
@@ -89,7 +74,7 @@ flowchart TD
 | 2 | `tpep_dropoff_datetime` | `TimestampType` | Có | Dùng để tính `trip_duration_min` |
 | 3 | `passenger_count` | `IntegerType` | Có | Ép kiểu từ `DoubleType` về `IntegerType` |
 | 4 | `trip_distance` | `DoubleType` | Có | Quãng đường chuyến đi (dặm) |
-| 5 | `pulocationid` | `IntegerType` | Có | **Nếu file 01/2016–06/2016 vắng mặt, gán `null`** |
+| 5 | `pulocationid` | `IntegerType` | Theo nguồn | Chuẩn hóa thành số nguyên; có fallback `null` nếu file thiếu cột. Tệp `2016-01` được kiểm chứng có 10.905.067 giá trị khác null. |
 | 6 | `payment_type` | `IntegerType` | Có | 1: Thẻ tín dụng, 2: Tiền mặt |
 | 7 | `fare_amount` | `DoubleType` | Có | Cước phí cơ bản |
 | 8 | `tip_amount` | `DoubleType` | Có | Tiền tip (chỉ phân tích với `payment_type == 1`) |
@@ -110,39 +95,24 @@ AND tpep_pickup_datetime < 'YYYY-(MM+1)-01 00:00:00'
 
 Để tránh bẫy nghịch lý Simpson (Simpson's Paradox) do lấy "trung bình của các trung bình", mỗi file tháng `YYYY_MM` sinh ra một checkpoint tóm tắt trên Google Drive (`checkpoint_YYYY_MM.json`) chỉ chứa **Tổng (Sums)** và **Số đếm (Counts)**:
 
+Trích đoạn thực tế cho `2019-01` (các số kiểm đếm khớp với master và nhật ký làm sạch; đây không phải toàn bộ JSON checkpoint):
+
 ```json
 {
   "year": 2019,
   "month": 1,
   "audit": {
-    "file_rows_total": 7695120,
-    "raw_records": 7671234,
-    "out_of_month_records": 23886,
-    "out_of_month_rate_pct": 0.31,
-    "rejected_tier_a_records": 1200,
-    "rejection_rate_tier_a_pct": 0.016
+    "file_rows_total": 7696617,
+    "raw_records": 7696080,
+    "out_of_month_records": 537,
+    "out_of_month_rate_pct": 0.006977,
+    "rejected_tier_a_records": 9802,
+    "rejection_rate_tier_a_pct": 0.127364
   },
   "tier_a_forecast": {
-    "n_trips": 7670034,
-    "sum_distance": 22345678.9,
-    "sum_fare": 98765432.1,
-    "sum_total": 123456789.0
-  },
-  "tier_b_behavioral": {
-    "n_valid_trips": 7521000,
-    "hourly_weekend_dist": [
-      {"hour": 0, "is_weekend": 0, "count": 120400},
-      {"hour": 0, "is_weekend": 1, "count": 190200}
-    ],
-    "zone_counts": {
-      "236": 320000,
-      "237": 310500
-    },
-    "card_tips": {
-      "n_card": 5420000,
-      "sum_tip_card": 14500000.0,
-      "sum_fare_card": 78000000.0
-    }
+    "n_trips": 7686278,
+    "sum_distance": 21766134.10,
+    "sum_total": 120352654.77
   }
 }
 ```
@@ -155,7 +125,7 @@ AND tpep_pickup_datetime < 'YYYY-(MM+1)-01 00:00:00'
 
 ## 4. Đặc tả Bảng Master Time-Series (`df_master.parquet`)
 
-> ⚠️ **LƯU Ý:** Bảng dữ liệu mẫu dưới đây **CHỈ DÙNG ĐỂ PHÁT TRIỂN VÀ KIỂM THỬ CODE SONG SONG**, không dùng làm số liệu báo cáo nghiệm thu.
+> Bảng dưới đây trích số liệu thật từ `artifacts/df_master_backtest_source.csv`; giá trị trình bày được làm tròn.
 
 Task 2.4 sẽ tập hợp 129 file checkpoint và ghi ra file giao tiếp chung:  
 `/content/drive/MyDrive/checkpoints_taxi/df_master.parquet` (và `.csv`).  
@@ -165,7 +135,7 @@ Task 2.4 sẽ tập hợp 129 file checkpoint và ghi ra file giao tiếp chung:
 
 ### 4.1. Data Schema của `df_master` (Sinh ra từ Task 2.4)
 * `ds` (`datetime64[ns]`): Ngày đầu tháng (`2016-01-01`, `2016-02-01`,...)
-* `file_rows_total` (`int64`): Tổng số dòng vật lý trong file Parquet thô (phục vụ đối soát volume Big Data)
+* `file_rows_total` (`int64`): Tổng dòng vật lý lấy từ metadata footer PyArrow `pq.ParquetFile(...).metadata.num_rows` (đối soát volume, không chạy Spark `count()`)
 * `n_trips` (`int64`): Tổng số chuyến đi trong tháng sau lọc Tầng A
 * `sum_total` (`float64`): Tổng doanh thu (USD)
 * `revenue_per_trip` (`float64`): Doanh thu trung bình trên mỗi chuyến (`sum_total / n_trips`)
@@ -174,29 +144,22 @@ Task 2.4 sẽ tập hợp 129 file checkpoint và ghi ra file giao tiếp chung:
 
 *(Ghi chú: Tại Task 4.1, bảng được bổ sung thêm 2 cột regime kinh tế lượng: `regime_covid_shock` và `regime_post_covid_shift`).*
 
-### 4.2. Dữ liệu Mẫu 5 Dòng (Mock Data Sample for Development)
+### 4.2. Năm dòng dữ liệu thật từ `df_master`
 
-#### Bảng dữ liệu thuần do Task 2.4 sinh ra:
-| ds | file_rows_total | n_trips | sum_total | revenue_per_trip | sum_distance | avg_distance |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 2019-12-01 | 6,912,450 | 6,890,200 | 134,358,900.0 | 19.50 | 20,188,286.0 | 2.93 |
-| 2020-04-01 | 240,110 | 237,500 | 3,918,750.0 | 16.50 | 665,000.0 | 2.80 |
-| 2021-06-01 | 2,845,300 | 2,830,000 | 50,940,000.0 | 18.00 | 8,490,000.0 | 3.00 |
-| 2021-07-01 | 3,124,000 | 3,110,000 | 59,090,000.0 | 19.00 | 9,641,000.0 | 3.10 |
-| 2024-01-01 | 3,468,900 | 3,450,000 | 79,350,000.0 | 23.00 | 10,695,000.0 | 3.10 |
+Các giá trị dưới đây lấy từ `artifacts/df_master_backtest_source.csv`; số liệu USD/dặm được làm tròn để trình bày.
 
-#### Bảng sau khi Task 4.1 tạo thêm 2 biến Regime (Pandas DataFrame cho Modeling):
-| ds | n_trips | sum_total | revenue_per_trip | regime_covid_shock | regime_post_covid_shift |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| 2019-12-01 | 6,890,200 | 134,358,900.0 | 19.50 | 0 | 0 |
-| 2020-04-01 | 237,500 | 3,918,750.0 | 16.50 | 1 | 0 |
-| 2021-06-01 | 2,830,000 | 50,940,000.0 | 18.00 | 1 | 0 |
-| 2021-07-01 | 3,110,000 | 59,090,000.0 | 19.00 | 0 | 1 |
-| 2024-01-01 | 3,450,000 | 79,350,000.0 | 23.00 | 0 | 1 |
+| Tháng | Dòng file | Chuyến Tầng A | Tổng USD | USD/chuyến | Tổng dặm | Dặm/chuyến |
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2019-12 | 6.896.317 | 6.868.815 | 135.230.524,23 | 19,69 | 20.529.731,78 | 2,99 |
+| 2020-04 | 238.073 | 236.479 | 3.922.294,45 | 16,59 | 958.638,65 | 4,05 |
+| 2021-06 | 2.834.264 | 2.820.464 | 55.203.528,40 | 19,57 | 19.443.445,92 | 6,89 |
+| 2021-07 | 2.821.746 | 2.807.096 | 56.280.538,14 | 20,05 | 21.943.412,70 | 7,82 |
+| 2024-01 | 2.964.624 | 2.926.258 | 80.319.647,54 | 27,45 | 10.712.511,91 | 3,66 |
 
+Tại bước tạo biến regime, `regime_covid_shock = 1` cho 2020-04 và 2021-06; `regime_post_covid_shift = 1` từ 2021-07 trở đi. Các cột regime không nằm trong `df_master` gốc.
 ---
 
-## 5. Tối ưu hóa Thực thi Phân tán (Spark Engine Optimization)
+## 5. Tối ưu thực thi Spark trên một máy
 
 ### 5.1. Cơ chế Caching Đơn lượt (Single-Pass with Explicit Unpersist)
 Để Spark không phải quét lại file Parquet nhiều lần khi thực hiện 2 luồng tổng hợp:
@@ -204,22 +167,23 @@ Task 2.4 sẽ tập hợp 129 file checkpoint và ghi ra file giao tiếp chung:
 sequenceDiagram
     participant Disk as Local SSD (/content/data_raw)
     participant Spark as Spark Engine
-    participant RAM as JVM Cache
+    participant CACHE as Spark Storage (memory/disk)
     participant Drive as Google Drive (/checkpoints)
 
     Disk->>Spark: Đọc Parquet (Column Pruning: 9 cột)
     Spark->>Spark: Chuẩn hóa Schema & Pushdown Range Filter
-    Spark->>RAM: df.cache() (Lưu tạm vào bộ nhớ)
-    Spark->>RAM: Query Tier A (Lọc tối thiểu -> n_trips, sum_total,...)
-    Spark->>RAM: Query Tier B (Lọc sâu -> 24h/weekend, top zones, tips)
-    RAM->>Drive: Ghi checkpoint_YYYY_MM.json
-    Spark->>RAM: df.unpersist() (Giải phóng RAM ngay lập tức)
+    Spark->>CACHE: df.cache() (Spark 4 mặc định MEMORY_AND_DISK_DESER)
+    Spark->>CACHE: Query Tier A (lọc tối thiểu → n_trips, sum_total,...)
+    Spark->>CACHE: Query Tier B (lọc sâu → 24h/weekend, top zones, tips)
+    CACHE->>Drive: Ghi checkpoint_YYYY_MM.json
+    Spark->>CACHE: df.unpersist() (giải phóng cache)
     Spark->>Disk: os.remove(raw_parquet_file)
 ```
 
 ### 5.2. Kỹ thuật Join Tối ưu cho Top 10 Địa điểm
-* Không bao giờ join bảng Zone vào hàng trăm triệu dòng thô.
-* Phép gom nhóm `pulocationid` được thực hiện cục bộ theo từng file tháng $\rightarrow$ Lưu vào checkpoint $\rightarrow$ Bước phân tích cuối chỉ cần gom tổng từ 129 checkpoint (tổng cộng chỉ có ~265 khóa ID) $\rightarrow$ Lấy Top 10 $\rightarrow$ Dùng `broadcast(taxi_zone_lookup)` để lấy tên. Phép join diễn ra trên **10 dòng** thay vì 600 triệu dòng.
+* Không nối bảng Zone vào hàng trăm triệu dòng chuyến thô. Trong từng tháng, Spark `groupBy(pulocationid)` tạo bộ đếm zone và ghi vào checkpoint; đây là bước có thể shuffle. Khi cộng counts qua nhiều tháng, mã dùng Python `Counter`, không dùng Spark `groupBy`.
+* Luồng cuối đọc checkpoint từ `2016-07` trở đi theo điều kiện mã hiện tại, cộng zone counts bằng Python `Counter`, rồi tạo DataFrame Spark với khoảng 265 ID. Mã broadcast-join DataFrame này với lookup 265 dòng, sau đó mới `orderBy` và `limit(10)`. Phép nối không chạy trên 10 dòng.
+* Tệp TLC `2016-01` đã kiểm chứng có `PULocationID`; phạm vi bắt đầu từ `2016-07` là giới hạn cutoff hiện tại của bước tổng hợp, chưa phải kết luận rằng sáu tháng đầu thiếu cột. Việc backfill được theo dõi ở Task 3.4.
 
 ---
 
@@ -247,7 +211,13 @@ sequenceDiagram
 
 ### 6.3. Tái Huấn luyện Toàn kỳ & Dự báo Tương lai (10/2026 – 09/2029)
 * **Tái huấn luyện trên 129 tháng:** Sau khi đã chọn mô hình tối ưu độc lập cho từng chuỗi, huấn luyện lại trên toàn bộ dữ liệu thực tế `01/2016 – 09/2026`.
-* **Kích hoạt biến Ngoại cảnh Phí Tắc nghẽn (`policy_congestion_fee`):**
-  * Gán `policy_congestion_fee = 1` từ tháng `01/2025` trở đi và giữ nguyên $= 1$ trong suốt 36 tháng tương lai.
-  * Biến `regime_post_covid_shift = 1` và `regime_covid_shock = 0` cho toàn bộ 36 tháng tương lai.
-* **Giới hạn Phương pháp luận (Methodological Limitation):** Báo cáo nghiệm thu ghi nhận minh bạch: Mô hình dự báo tương lai khác mô hình trong giai đoạn Backtest ở chỗ có thêm biến `policy_congestion_fee` (vì trong Backtest biến này bị loại bỏ do phương sai bằng 0 trên Train).
+* **Kịch bản chính sách:** Gán `policy_congestion_fee = 1` từ `01/2025` và trong 36 tháng tương lai. Mô hình SARIMAX/Prophet dùng biến này trực tiếp; Holt-Winters/Seasonal Naive dùng adapter offset cộng tính.
+* **Giới hạn:** `revenue_per_trip` được chọn Seasonal Naive. Offset hằng bị trừ trước khi lặp mùa và cộng lại sau đó nên triệt tiêu ở điểm dự báo; không diễn giải là tác động chính sách đầy đủ hay nhân quả. CI của offset là có điều kiện trên hệ số ước lượng.
+
+## 7. Presentation và Decision/Action
+
+- **Presentation:** `pipeline/dashboard.py` tạo một tệp HTML tự chứa từ các lớp CSV; các biểu đồ và bảng hoạt động offline. Nguồn dữ liệu là CSV đã kiểm tra, không gọi dịch vụ CDN.
+- **Decision/Action:** `pipeline/decisions.py` tính P95 của APE tổng doanh thu từ 24 tháng đầu kỳ kiểm định (`2023-10`–`2025-09`) rồi áp dụng ngưỡng cho 12 tháng cuối (`2025-10`–`2026-09`). Các tháng vượt ngưỡng được ghi vào `monthly_review_queue.csv` để người phụ trách rà soát. Ba mươi sáu tháng dự báo tương lai chưa có actual nên ở trạng thái chờ; pipeline không tự gửi cảnh báo hoặc thực hiện hành động.
+- **CLI Colab:** `run_full_pipeline.py` chỉ xác thực các CSV hiện có, dựng manifest/lớp Bronze-Silver-Gold, decision queue và dashboard. CLI không tải Parquet, không khởi tạo Spark, không chạy lại ETL và không huấn luyện mô hình.
+
+**Checkpoint ứng dụng và Spark checkpoint là hai khái niệm khác nhau.** `checkpoint_YYYY_MM.json` là tệp ứng dụng lưu kết quả tổng hợp tháng để chạy lại an toàn. Nó không gọi cơ chế `DataFrame/RDD.checkpoint()` của Spark và không cắt lineage Spark.

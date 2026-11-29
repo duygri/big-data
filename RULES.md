@@ -20,8 +20,8 @@
     8. `tip_amount` (`DoubleType`)
     9. `total_amount` (`DoubleType`)  
     *Loại bỏ hoàn toàn các cột không dùng:* `dolocationid`, `airport_fee`, `RatecodeID`, `store_and_fwd_flag`, `extra`, `mta_tax`, `improvement_surcharge`...
-*   **RULE-DATA-03 (Xử lý cột vắng mặt trước 07/2016):**  
-    Dữ liệu từ 01/2016 đến 06/2016 vắng mặt cột `pulocationid` (do dùng tọa độ kinh/vĩ độ). Hàm chuẩn hóa bắt buộc phải kiểm tra: nếu thiếu cột thì bổ sung bằng `lit(None).cast(IntegerType())` để bảo toàn cấu trúc Schema đồng nhất.
+*   **RULE-DATA-03 (Chuẩn hóa cột pickup zone theo schema từng tệp):**
+    Không mặc định toàn bộ tệp `2016-01`–`2016-06` thiếu `pulocationid`. Tệp TLC `2016-01` đã kiểm chứng có `PULocationID` với 10.905.067 giá trị khác null. Bộ đọc phải kiểm tra từng schema và thêm `lit(None).cast(IntegerType())` khi một tệp thực sự thiếu trường.
 *   **RULE-DATA-04 (Lọc mốc thời gian bằng Timestamp Range để giữ Predicate Pushdown):**  
     Tuyệt đối **KHÔNG** dùng `year(pickup) == YYYY AND month(pickup) == MM` vì Spark không đẩy hàm xuống Parquet row groups. Bắt buộc dùng khoảng thời gian nửa đóng nửa mở:  
     `pickup >= 'YYYY-MM-01 00:00:00' AND pickup < 'YYYY-(MM+1)-01 00:00:00'`.  
@@ -32,7 +32,7 @@
     *Với phân tích tiền tip:* lưu riêng `n_card`, `sum_tip_card`, `sum_fare_card` (tính trên Tầng B). Giá trị trung bình chỉ được tính ở bước cuối: `tip_rate = sum_tip_card / sum_fare_card`.
 *   **RULE-DATA-06 (Quy định Phân biệt Chỉ số Audit & Tách 2 Tỷ lệ Loại trừ):**  
     Trong mỗi file checkpoint tháng, chỉ số audit phải phân định rành mạch và thống nhất cách đặt tên:
-    * `file_rows_total`: Tổng số dòng vật lý trong file Parquet (lấy từ footer qua `spark.read.parquet(f).count()`).
+    * `file_rows_total`: số dòng vật lý đọc từ footer bằng PyArrow `pq.ParquetFile(path).metadata.num_rows`, không quét lại Parquet bằng Spark `count()`.
     * `raw_records`: Số dòng nằm trong dải thời gian của tháng (sau khi áp dụng Pushdown Range Filter).
     * `out_of_month_records = file_rows_total - raw_records`: Số lượng bản ghi tháng "ma" bị loại bỏ để đưa vào báo cáo.
     * `out_of_month_rate_pct = (out_of_month_records / file_rows_total) * 100%`: Tỷ lệ tháng "ma" so với tổng số dòng vật lý của file (ngưỡng an toàn $< 1\%$).
@@ -46,13 +46,13 @@
 *   **RULE-FILTER-01 (Bảo toàn số chuyến cho Luồng Dự báo - Tầng A):**  
     Ở tầng tạo dữ liệu dự báo chuỗi thời gian, **TUYỆT ĐỐI KHÔNG** lọc `passenger_count > 0` hoặc loại bỏ `passenger_count is null`. Các chuyến xe có 0 hoặc null khách vẫn là cuốc xe hợp lệ có phát sinh doanh thu. Chỉ lọc các điều kiện tối thiểu: đúng khoảng thời gian của tháng, `fare_amount > 0`, `total_amount > 0` và loại bỏ outlier cực đoan (`total_amount < 1000`, `trip_distance >= 0`).
 *   **RULE-FILTER-02 (Lọc sâu cho Luồng Hành vi - Tầng B):**  
-    Chỉ áp dụng các điều kiện khắt khe (`passenger_count > 0`, `trip_duration_min > 0` và `<= 180`, `speed_mph < 65`) cho các bài toán phân tích hành vi (phân bố giờ cao điểm, tính đặc trưng chuyến đi).
+    Trên tập kế thừa Tầng A, lọc `passenger_count > 0`, `1 <= trip_duration_min <= 180` và `speed_mph < 65`. Guard dương khi tính tốc độ ngăn chia cho 0; không phải bộ lọc duration độc lập thứ hai.
 *   **RULE-FILTER-03 (Chống chia cho 0 khi tính vận tốc):**  
     Bắt buộc phải có điều kiện `trip_duration_min > 0` trước khi tính `speed_mph = trip_distance / (trip_duration_min / 60)` để tránh lỗi `DivideByZero` hoặc tạo giá trị `NaN`/`Infinity`.
 *   **RULE-FILTER-04 (Phân tích Giờ theo Thứ):**  
     Khi gom nhóm phân bố 24 giờ, bắt buộc phải gom theo cặp `(hour, is_weekend)` trong đó `is_weekend = dayofweek(pickup).isin([1, 7])`. Không gom đơn lẻ theo `hour` để tránh việc phải quét lại 129 tháng khi phân tích so sánh ngày thường vs cuối tuần.
-*   **RULE-FILTER-05 (Mẫu số Tỷ lệ Top 10 Zone):**  
-    Khi tính tỷ lệ phần trăm thị phần cho Top 10 địa điểm đón khách, mẫu số bắt buộc phải là **tổng `zone_counts` của tất cả các zone có dữ liệu** (tính từ 07/2016 đến nay), tuyệt đối **không dùng `n_trips`** làm mẫu số vì giai đoạn trước 07/2016 chưa có cột LocationID.
+*   **RULE-FILTER-05 (Mẫu số và phạm vi Top 10 Zone):**
+    Thị phần dùng tổng `zone_counts` của mọi zone trong phạm vi đã tổng hợp, không dùng `n_trips`. Mã hiện tại cộng checkpoint từ `2016-07`; tệp `2016-01` đã xác nhận có `PULocationID`, nên cutoff là giới hạn triển khai hiện tại, không phải kết luận thiếu cột. Task 3.4 theo dõi backfill `2016-01`–`2016-06`.
 
 ---
 
@@ -66,12 +66,12 @@
 *   **RULE-STAT-03 (Không rò rỉ thông tin tham số & Biến ngoại cảnh Phí Tắc nghẽn):**  
     1. Trong giai đoạn Backtest (Train: `01/2016 – 09/2023`, Test: `10/2023 – 09/2026`), biến chính sách phí tắc nghẽn (`policy_congestion_fee` từ 01/2025) có phương sai bằng 0 trong tập Train, khiến mô hình **không thể ước lượng được hệ số của nó**. Bắt buộc loại bỏ biến này khỏi SARIMAX khi chạy Backtest.
     2. Tuyệt đối **không tinh chỉnh tham số (kể cả SARIMAX $(p,d,q)(P,D,Q)_{12}$ hay các siêu tham số của Prophet như số lượng changepoints, prior scale...) trên tập Test**. Việc lựa chọn bộ tham số tối ưu chỉ được thực hiện thuần túy trên tập Train (thông qua tiêu chuẩn AIC/BIC hoặc rolling-origin CV nội bộ tập Train). Tập Test chỉ dùng để đánh giá kiểm định khách quan cuối cùng.
-    3. **(Tái huấn luyện Toàn kỳ cho Task 5.1):** Khi huấn luyện lại mô hình tối ưu trên toàn bộ 129 tháng (01/2016 – 09/2026) để dự báo 3 năm tới, **bắt buộc thêm biến `policy_congestion_fee`** ($= 1$ từ tháng `01/2025` và giữ nguyên $= 1$ trong suốt 36 tháng tương lai). Báo cáo nghiệm thu phải ghi rõ sự khác biệt giữa mô hình dự báo tương lai và mô hình Backtest ở điểm này như một **giới hạn phương pháp luận (methodological limitation)**.
+    3. **Xử lý dự báo tương lai:** Cờ `policy_congestion_fee` bằng 1 từ `01/2025` và trong 36 tháng dự báo. SARIMAX/Prophet nhận cờ trực tiếp; Holt-Winters/Seasonal Naive dùng offset cộng tính. Với `revenue_per_trip` được chọn Seasonal Naive, offset bị trừ rồi cộng lại nên triệt tiêu ở điểm dự báo. Không mô tả đây là ước lượng đầy đủ hoặc nhân quả tác động phí.
 *   **RULE-STAT-04 (Quy chuẩn Mô hình Baseline Seasonal Naive & Báo cáo Trung thực):**  
     Để so sánh công bằng trên cùng chân trời dự báo 36 tháng (10/2023 – 09/2026):  
     * **Baseline chính:** Lặp lại có chu kỳ 12 tháng cuối của tập Train ($\text{Train}_{2022-10 \dots 2023-09}$) cho toàn bộ 36 tháng của tập Test.  
     * Bản dùng giá trị thực $y_{t-12}$ trong Test chỉ được coi là giá trị tham chiếu phụ (vì bản này chỉ dự báo trước 12 tháng thay vì 36 tháng).  
-    * **Nguyên tắc chấp nhận Baseline:** Nếu không có mô hình phức tạp nào (Holt-Winters, SARIMAX, Prophet) thắng được Baseline chính này trên Test Set ($MAPE < MAPE_{\text{Baseline}}$), nhóm **bắt buộc phải báo cáo trung thực kết quả và sử dụng Baseline Seasonal Naive làm mô hình dự báo chính thức**, tuyệt đối không điều chỉnh gượng ép tham số trên Test để "thắng ảo".
+    * **Nguyên tắc chấp nhận Baseline:** Chọn mô hình có MAPE thấp nhất theo từng chuỗi. Nếu Seasonal Naive là thấp nhất, dùng Baseline; bằng MAPE với chính Baseline là hợp lệ. Cấm tinh chỉnh theo Test.
 *   **RULE-STAT-05 (Lựa chọn Mô hình Độc lập & Tính Nhất quán Toán học):**  
     1. Đánh giá và chọn mô hình tối ưu độc lập cho từng chuỗi: chọn mô hình có $MAPE$ 36 tháng thấp nhất cho `n_trips`, và chọn mô hình có $MAPE$ 36 tháng thấp nhất cho `revenue_per_trip`.
     2. Suy ra đường tổng doanh thu theo công thức giải tích: $\widehat{\text{total\_revenue}} = \widehat{\text{n\_trips}} \times \widehat{\text{revenue\_per\_trip}}$. Chỉ số này được tính toán sai số để báo cáo chứ không chạy mô hình dự báo độc lập thứ ba nhằm tránh mâu thuẫn toán học.
@@ -87,16 +87,12 @@
 
 ## 4. Quy tắc Tối ưu Hiệu năng PySpark (Spark Optimization Rules)
 
-*   **RULE-SPARK-01 (Cơ chế Single-Pass Caching Chuẩn):**  
-    Để đạt được single-pass thực sự khi từ một DataFrame sinh ra nhiều bảng tổng hợp:
-    1. Đọc file Parquet $\rightarrow$ Chuẩn hóa schema $\rightarrow$ Lọc thời gian tháng $\rightarrow$ Gọi `df.cache()`.
-    2. Chạy lần lượt các phép tính tổng hợp (Tầng A và Tầng B).
-    3. Ngay sau khi xong, bắt buộc gọi `df.unpersist()` để giải phóng RAM JVM của Spark.
+*   **RULE-SPARK-01 (Cache có chủ đích):**
+    Gọi `df.cache()` khi DataFrame sau chuẩn hóa/lọc tháng được dùng lại cho Tầng A và Tầng B; sau aggregation gọi `df.unpersist()`. Trong Spark 4, PySpark `cache()` mặc định tương đương `MEMORY_AND_DISK_DESER`, không phải RAM-only. Xem DDL_5, slide 30.
 *   **RULE-SPARK-02 (Column Pruning triệt để 9 Cột):**  
     Khi đọc file Parquet, chỉ `select` đúng 9 cột mục tiêu. Tuyệt đối không nạp các cột dư thừa.
-*   **RULE-SPARK-03 (Tối ưu hóa Phép Join Top Địa điểm):**  
-    Nghiêm cấm join bảng tra cứu `taxi_zone_lookup.csv` trực tiếp trên dữ liệu thô.  
-    *Quy chuẩn:* Bắt buộc gom nhóm `pulocationid` trên các file checkpoint tóm tắt trước $\rightarrow$ Lấy Top 10 ID $\rightarrow$ Dùng `broadcast()` bảng Zone (265 dòng) để map tên quận/vùng trên kết quả Top đã thu nhỏ.
+*   **RULE-SPARK-03 (Trình tự Top Zone Broadcast Join):**
+    Không join lookup vào hàng trăm triệu dòng thô. Trong ETL từng tháng, Spark `groupBy(pulocationid)` tạo zone counts để ghi checkpoint; bước này có thể shuffle. Khi cộng counts qua nhiều tháng, mã dùng Python `Counter`, không dùng Spark `groupBy`; sau đó tạo DataFrame khoảng 265 ID, broadcast-join với lookup khoảng 265 dòng rồi mới `orderBy().limit(10)`. Không mô tả join là chỉ có 10 dòng.
 *   **RULE-SPARK-04 (Cấu hình Bộ nhớ An toàn cho Colab):**  
     Google Colab miễn phí có ~12 GB RAM vật lý. Cấu hình Spark tối đa cho phép:  
     `spark.driver.memory = "4g"` (hoặc tối đa `"6g"`), `spark.sql.shuffle.partitions = "8"`, `spark.default.parallelism = "4"`. Tuyệt đối không đặt `8g` để tránh làm chết tiến trình hệ điều hành (OS kill process do OOM).
@@ -104,13 +100,15 @@
     Bắt buộc thiết lập `spark.conf.set("spark.sql.session.timeZone", "UTC")` ngay sau khi khởi tạo SparkSession. Dữ liệu timestamp trong Parquet của NYC TLC đã được ghi nhận theo giờ địa phương New York; việc ép session về `"UTC"` đảm bảo Spark không tự ý áp dụng offset múi giờ của máy chủ Colab (thường là UTC/PST), tránh làm dịch chuyển các đỉnh giờ cao điểm.  
     *Kiểm chứng bắt buộc:* Trong quá trình ETL thử nghiệm (Task 1.4), bắt buộc phải so sánh phân bố chuyến đi theo 24 giờ giữa Spark và DuckDB trên file `2019-01`. Hai phân bố giờ phải khớp nhau tuyệt đối (chứng minh múi giờ không bị lệch).
 
+*   **RULE-SPARK-06 (Giới hạn runtime):** `local[*]` trên Colab là xử lý song song trên một máy; chỉ gọi là phân tán khi thực thi qua nhiều node.
+
 ---
 
 ## 5. Quy tắc Độ bền & Quản lý Bộ nhớ Colab (Colab Reliability Rules)
 
 *   **RULE-INFRA-01 (Phân định Vùng Lưu trữ Rõ ràng):**  
     * **Ổ đĩa cục bộ `/content/data_raw/`:** Nơi tải file Parquet thô về để xử lý. Sau khi tính toán xong và lưu checkpoint, **bắt buộc xóa ngay file Parquet thô (`os.remove()`)** để tránh làm đầy 70GB SSD Colab.
-    * **Google Drive `/content/drive/MyDrive/checkpoints_taxi/`:** **CHỈ lưu các file checkpoint tóm tắt** (mỗi file vài KB) và file tổng hợp cuối cùng `df_master.parquet`. Tuyệt đối KHÔNG lưu file thô lên Google Drive (tránh tràn 15GB Drive miễn phí).
+    * **Google Drive `/content/drive/MyDrive/checkpoints_taxi/`:** Trong ETL, lưu checkpoint tháng và `df_master`; không lưu Parquet thô. CLI downstream có thể tạo manifest cùng CSV Silver/Gold trong thư mục bundle trên Drive. Raw không nằm trong các lớp dữ liệu đã đóng gói.
 *   **RULE-INFRA-02 (Điều kiện Idempotent dựa trên Checkpoint):**  
     Điều kiện để bỏ qua không tải và không xử lý lại một tháng là: **File checkpoint của tháng đó đã tồn tại trên Google Drive**, chứ không dựa vào sự tồn tại của file thô cục bộ.
 *   **RULE-INFRA-03 (Checkpoint theo Từng Tháng Độc lập):**  
@@ -119,14 +117,23 @@
     Cuối mỗi vòng lặp xử lý tháng, bắt buộc thực hiện chuỗi giải phóng bộ nhớ:  
     `df.unpersist()` $\rightarrow$ `del df` $\rightarrow$ `import gc; gc.collect()`.
 
+*   **RULE-INFRA-05 (Checkpoint ứng dụng và Spark):**
+    `checkpoint_YYYY_MM.json` là tệp ứng dụng giữ kết quả ETL tháng để chạy lại an toàn; không phải `DataFrame/RDD.checkpoint()` và không cắt Spark lineage.
+
 ---
 
-## 6. Quy tắc Đạo đức Dữ liệu & Quy trình Quản lý Dự án (Project Management)
+## 6. Quy tắc Presentation và Decision/Action
+
+* **RULE-PRES-01 (Dashboard offline):** `dashboard/index.html` phải tự chứa HTML/CSS/JavaScript và dữ liệu cần hiển thị, không phụ thuộc CDN. Số liệu phải truy về CSV và nêu rõ phạm vi.
+* **RULE-DEC-01 (Hiệu chỉnh P95):** Tính P95 APE tổng doanh thu từ đúng 24 tháng đầu kỳ kiểm định (`2023-10`–`2025-09`); dùng ngưỡng cho 12 tháng cuối (`2025-10`–`2026-09`). Ghi phương pháp; không hiệu chỉnh trên holdout.
+* **RULE-DEC-02 (Có người phụ trách):** Tháng vượt ngưỡng được đưa vào queue kèm actual, forecast, ngưỡng và đề xuất rà soát. Forecast `2026-10`–`2029-09` chưa có actual nên chờ. Không tự gửi cảnh báo, điều khiển hoạt động taxi hoặc gán nguyên nhân cho tháng vượt ngưỡng.
+
+## 7. Quy tắc Đạo đức Dữ liệu & Quy trình Quản lý Dự án
 
 *   **RULE-ETHIC-01 (Quy tắc Đánh dấu Tiến độ & Ghi chép Quyết định):**  
     Sau mỗi task hoàn thành, thành viên phụ trách bắt buộc phải:
-    1. Đánh dấu `[x]` trong [TASKS.md](file:///d:/bigdata/TASKS.md).
-    2. Ghi chép kết quả đo lường, lỗi phát sinh và quyết định kỹ thuật vào [PROGRESS.md](file:///d:/bigdata/PROGRESS.md).
+    1. Đánh dấu `[x]` trong [TASKS.md](TASKS.md).
+    2. Ghi chép kết quả đo lường, lỗi phát sinh và quyết định kỹ thuật vào [PROGRESS.md](PROGRESS.md).
 *   **RULE-ETHIC-02 (Báo cáo Phân định Rõ Volume Thô và Số chuyến Hợp lệ):**  
     Báo cáo nghiệm thu bắt buộc phải trình bày rành mạch cả hai chỉ số quy mô:
     * **Tổng quy mô dữ liệu thô:** $\sum \text{file\_rows\_total}$ (chứng minh quy mô Big Data thực tế đọc từ TLC).
@@ -144,4 +151,4 @@
     2. **Tiêu chuẩn chấp nhận sai số:**
        * **Số đếm** (`file_rows_total`, `raw_records`, `n_trips`): Bắt buộc phải **khớp tuyệt đối (sai số 0)**.
        * **Tổng tiền** (`sum_total`, `sum_fare`...): Cho phép **sai số tương đối $\le 10^{-9}$** (giải thích trong báo cáo do khác biệt về thứ tự cộng số thực dấu phẩy động floating-point giữa engine JVM Spark và engine C++ DuckDB).
-    3. **Phạm vi kiểm tra 3 tháng đại diện:** Bắt buộc đối chiếu trên `2016-01` (kiểm tra trường hợp vắng mặt zone ID), `2019-01` (khối lượng lớn, kiểm tra phân bố giờ và tiền tệ), và 1 tháng năm 2025 (ví dụ `2025-01`, kiểm tra schema hiện đại và chính sách mới). Cả 3 tháng phải đạt chuẩn mới được phép mở rộng chạy 129 tháng.
+    3. **Phạm vi kiểm tra 3 tháng đại diện:** Bắt buộc đối chiếu trên `2016-01` (schema nguồn có `PULocationID` theo tệp đã kiểm chứng), `2019-01` (khối lượng lớn, kiểm tra phân bố giờ và tiền tệ), và 1 tháng năm 2025 (ví dụ `2025-01`, kiểm tra schema hiện đại và chính sách mới). Cả 3 tháng phải đạt chuẩn mới được phép mở rộng chạy 129 tháng.

@@ -1,8 +1,8 @@
 # PROGRESS.md — NHẬT KÝ TIẾN ĐỘ & QUYẾT ĐỊNH KIẾN TRÚC (ADR)
 
 > **Dự án:** Xử lý và Phân tích Dữ liệu Vận tải Taxi New York (2016 – 2026) & Dự báo Chuỗi Thời gian 3 Năm Tới  
-> **Chặng quy trình:** `Processing → Analytics`  
-> **Tài liệu tham chiếu:** [plan.md](file:///d:/bigdata/plan.md) | [TASKS.md](file:///d:/bigdata/TASKS.md) | [RULES.md](file:///d:/bigdata/RULES.md) | [ARCHITECTURE.md](file:///d:/bigdata/ARCHITECTURE.md)  
+> **Quy trình:** `Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action`
+> **Tài liệu tham chiếu:** [plan.md](plan.md) | [TASKS.md](TASKS.md) | [RULES.md](RULES.md) | [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
@@ -14,14 +14,18 @@
 | **1.2** | Cấu hình SparkSession & Ngrok Spark UI | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-14 | Đã thêm `NGROK_AUTH_TOKEN` vào Colab Secrets; Spark 4.0.5 và Spark UI qua Ngrok mở được trong phiên preflight một tháng |
 | **1.3** | Idempotent Downloader & Tải Zone Lookup | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-13 | Tải dữ liệu TLC và zone lookup; checkpoint dùng để bỏ qua tháng đã xử lý |
 | **1.4** | Benchmark Pipeline 2 Tháng & Cross-Validation Logic | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-13 | Đối chiếu DuckDB 3 tháng; benchmark 2016-03 và 2019-01 |
+| **1.5** | Manifest nguồn và metadata lần nạp mới | Thành viên 1 | ✅ Đã hoàn thành | — | Manifest 129 tháng; hash/thời điểm cũ để trống khi không quan sát được |
+| **1.6** | Bundle CLI Colab | Thành viên 5 | ✅ Đã hoàn thành | — | Runner dùng artifact CSV hiện có, không chạy lại Spark |
 | **2.1** | Schema Normalizer (9 Cột chuẩn) | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | Schema 2016-01 và 2024-01 khớp |
 | **2.2** | Pushdown Range Filter & Lọc 2 Tầng | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | Preflight/sanity đạt; explain tháng 2019-01 xác nhận PushedFilters trong cả hai thứ tự lọc |
 | **2.3** | Single-Pass Cache, Aggregator & Unpersist | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | Checkpoint JSON theo tháng trên Drive |
 | **2.4** | Vòng lặp Xử lý 129 Tháng & Xuất Bảng Master Drive | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | 129 tháng; master Parquet/CSV; 689,093,408 dòng vật lý |
 | **2.5** | Data Sanity 129 Tháng & Minh chứng làm sạch 2019-01 | Thành viên 3 | ✅ Đã hoàn thành | 2026-11-13 | Sanity 129 tháng; bảng attrition/phân phối và histogram trước/sau trong mục 3 |
+| **2.6** | Dựng lớp Bronze/Silver/Gold từ artifact | Thành viên 2 | ✅ Đã hoàn thành | — | Bronze manifest-only; Silver/Gold dựng từ CSV có sẵn |
 | **3.1** | Phân tích Top 10 Địa điểm với Broadcast Join | Thành viên 3 | ✅ Đã hoàn thành | 2026-11-13 | Kết quả và physical plan được tạo |
 | **3.2** | Phân tích 24h/Cuối tuần & Tỷ lệ Tip Thẻ | Thành viên 3 | ✅ Đã hoàn thành | 2026-11-13 | Phân tích theo giờ, cuối tuần và tip thẻ đã chạy |
 | **3.3** | Phân tích Doanh thu Danh nghĩa vs Doanh thu/Chuyến | Thành viên 3 | ✅ Đã hoàn thành | 2026-11-13 | Chỉ số doanh thu tổng và doanh thu/chuyến đã chạy |
+| **3.4** | Backfill Top zone 01–06/2016 | Thành viên 3 | ⏳ Chưa hoàn thành | — | Giữ kết quả hiện hành 07/2016–09/2026 đến khi có checkpoint và đối soát mới |
 | **4.1** | Lập Bảng Master Pandas & Tạo 2 Biến Regime | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | Master 129 tháng; train 93, test 36 tháng |
 | **4.2** | Phân chia Train/Test & Mô hình Baseline | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | Backtest trên tập test độc lập đã chạy |
 | **4.3** | Huấn luyện & Đánh giá Độc lập Mô hình trên Test Set | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | Đã so sánh Prophet, Seasonal Naive, SARIMAX, Holt-Winters |
@@ -29,7 +33,9 @@
 | **5.2** | Trực quan hóa Đồ thị Toàn diện | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | `forecast_taxi_3years.png` |
 | **5.3** | Bộ 7 Biểu đồ Phân tích & Dự báo Tối thiểu | Thành viên 4 | ✅ Đã hoàn thành | 2026-11-13 | 7 PNG được tạo từ checkpoint thật, có liên kết và ghi chú tại mục 7; mã dựng hình ở `build_visualizations.py` |
 | **6.1** | Trích xuất Minh chứng Spark UI qua Ngrok | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Đã lưu 4 PNG DAG, Stages, Shuffle, Executors/Memory trong `evidence/`; đã chèn vào phụ lục C cùng trích đoạn `PushedFilters` |
-| **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Bản mở rộng 25 trang có bảng ánh xạ 7 mục, lập luận 5V, Input/Output, phân tích định lượng, 7 biểu đồ, minh chứng Spark UI; đối chiếu runtime summary 2026-11-13 |
+| **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Báo cáo hiện hành; đối chiếu runtime summary 2026-11-13 |
+| **6.3** | Dashboard HTML tự chứa, dùng offline | Thành viên 5 | ✅ Đã hoàn thành | — | `dashboard/index.html` được dựng từ CSV Gold, không phụ thuộc CDN |
+| **7.1** | P95 và hàng đợi rà soát có người quyết định | Thành viên 5 | ✅ Đã hoàn thành | — | P95 hiệu chỉnh 24 tháng, áp dụng cho 12 tháng holdout; không tự động hành động |
 
 *(Chú thích trạng thái: ⏳ Chưa chạy | 🔄 Đang thực hiện | ✅ Đã hoàn thành | ⚠️ Gặp lỗi / Cần xử lý)*
 
@@ -57,13 +63,13 @@
 * **Quyết định:**
   1. Bỏ `pre_covid` làm nhóm cơ sở. Chỉ giữ `regime_covid_shock` và `regime_post_covid_shift`.
   2. Cố định Train: `01/2016 – 09/2023`, Test: `10/2023 – 09/2026`.
-  3. Bỏ biến phí tắc nghẽn khỏi SARIMAX khi backtest; ở bước dự báo thật coi như đã hấp thụ vào mức nền (đã được thay thế bởi ADR-11).
+  3. Bỏ biến phí tắc nghẽn khỏi SARIMAX backtest vì phương sai bằng 0 trong Train; cách xử lý forecast được nêu chính xác tại ADR-11.
   4. Dự báo độc lập `total_trips` và `revenue_per_trip`, rồi suy ra `total_revenue = trips * rev_per_trip` để đảm bảo nhất quán toán học.
 
-### ADR-05: Chuyển tiếp Kiến trúc từ PySpark Phân tán sang Pandas Chuỗi Thời gian
-* **Bối cảnh:** Spark MLlib không tối ưu cho chuỗi thời gian đơn biến chỉ có 129 điểm và dễ bị hội đồng hỏi lý do dùng sai công cụ.
-* **Quyết định:** Sử dụng Spark cho bài toán xử lý nặng (600–700M dòng) ra bảng Master 129 dòng. Sau đó gọi `.toPandas()` để chạy Statsmodels/Prophet.
-* **Hệ quả:** Đúng chuẩn kỹ nghệ dữ liệu thực tế (Best Practice), tối ưu tài nguyên và dễ dàng giải trình khoa học trong báo cáo.
+### ADR-05: Chuyển từ Spark sang công cụ chuỗi thời gian trên bảng tổng hợp
+* **Bối cảnh:** ETL lớn cần Spark; mô hình đầu vào chỉ còn 129 quan sát tháng. DDL_5 slide 9 nêu Spark không phù hợp khi workload nhỏ đến mức overhead phân tán lớn hơn lợi ích.
+* **Quyết định:** Dùng Spark cho ETL/tổng hợp; chuyển master 129 dòng sang Pandas để chạy Statsmodels/Prophet.
+* **Hệ quả:** Không triển khai thuật toán chuỗi thời gian bằng Spark MLlib cho tập điểm tháng nhỏ; runtime Spark của đồ án vẫn là `local[*]` một máy.
 
 ### ADR-06: Cố định Múi giờ UTC Session & Kiểm chứng Phân bố Giờ với DuckDB
 * **Bối cảnh:** Parquet timestamp của NYC TLC vốn dĩ đã là giờ địa phương New York. Nếu không cố định múi giờ session, Spark sẽ nạp theo múi giờ local của máy chủ Colab (UTC/PST), làm dịch chuyển đỉnh giờ cao điểm khi tính `hour()`.
@@ -77,7 +83,7 @@
 
 ### ADR-08: Chuẩn hóa Baseline Seasonal Naive Lặp 12 Tháng & Báo cáo Liêm chính
 * **Bối cảnh:** Cần một mô hình đối chứng chuẩn xác trên toàn bộ 36 tháng Test Set; tránh hiện tượng "thắng ảo" do rò rỉ dữ liệu khi cố điều chỉnh siêu tham số trên tập Test.
-* **Quyết định:** Cố định Baseline bằng cách lặp lại 12 tháng cuối tập Train cho 36 tháng Test. Cấm tuyệt đối tinh chỉnh tham số (kể cả Prophet) theo sai số tập Test. Nếu không mô hình nào thắng được Baseline, nhóm báo cáo trung thực và chọn Baseline làm mô hình dự báo chính thức.
+* **Quyết định:** Cố định Baseline bằng cách lặp lại 12 tháng cuối tập Train cho 36 tháng Test. Cấm tuyệt đối tinh chỉnh tham số (kể cả Prophet) theo sai số tập Test. Chọn mô hình MAPE thấp nhất cho từng chuỗi; Seasonal Naive có thể là mô hình tối ưu và được chọn khi bằng mức tốt nhất.
 * **Hệ quả:** Bảo toàn tính liêm chính học thuật và ngăn chặn triệt để hiện tượng Data Leakage.
 
 ### ADR-09: Xử lý Khoảng Tin cậy (CI) cho Holt-Winters qua ETSModel / Mô phỏng
@@ -87,13 +93,33 @@
 
 ### ADR-10: Đối chiếu Logic Độc lập (Cross-Validation) với DuckDB trên 3 Mốc Đại diện
 * **Bối cảnh:** Cần kiểm chứng logic lọc 2 tầng, ép kiểu và múi giờ của PySpark trước khi vận hành hàng loạt trên 129 tháng.
-* **Quyết định:** Viết script DuckDB độc lập chạy trên 3 tháng: `2016-01` (xử lý thiếu zone), `2019-01` (khối lượng lớn, kiểm tra phân bố giờ và tiền), `2025-01` (chính sách mới). Tiêu chuẩn: số đếm khớp 100%, tổng tiền sai số tương đối $\le 10^{-9}$.
+* **Quyết định:** Viết script DuckDB độc lập chạy trên 3 tháng: `2016-01` (tệp đã kiểm chứng có `PULocationID`), `2019-01` (khối lượng lớn, kiểm tra phân bố giờ và tiền), `2025-01` (chính sách mới). Tiêu chuẩn: số đếm khớp 100%, tổng tiền sai số tương đối $\le 10^{-9}$.
 * **Hệ quả:** Phát hiện sớm mọi sai sót tiềm ẩn trong logic Spark trước khi nạp toàn bộ 600–700 triệu bản ghi.
 
-### ADR-11: Kích hoạt Biến Ngoại cảnh Phí Tắc nghẽn (`policy_congestion_fee`) khi Tái Huấn luyện Toàn kỳ
-* **Bối cảnh:** Biến phí tắc nghẽn 2025 bị loại khỏi Backtest vì phương sai = 0 trên tập Train 2016–2023. Tuy nhiên, khi dự báo tương lai (10/2026–09/2029), phí tắc nghẽn là một chính sách thực tế đang tác động lên giá trị cuốc xe.
-* **Quyết định:** Khi tái huấn luyện trên toàn bộ 129 tháng ở Task 5.1, bổ sung biến `policy_congestion_fee` ($= 1$ từ `01/2025` và $= 1$ suốt 36 tháng tương lai) vào mô hình. Báo cáo ghi nhận minh bạch đây là giới hạn nghiên cứu có chủ đích so với Backtest.
-* **Hệ quả:** Mô hình tương lai phản ánh đầy đủ bối cảnh chính sách hiện hành mà vẫn đảm bảo tính khách quan của giai đoạn Backtest.
+### ADR-11: Xử lý offset phí tắc nghẽn khi dự báo
+* **Bối cảnh:** Backtest SARIMAX không thể ước lượng hệ số phí vì biến bằng 0 trong Train. Trong forecast, doanh thu/chuyến được chọn bằng Seasonal Naive.
+* **Quyết định:** Mã ước lượng offset cộng tính cho cờ phí, trừ offset trước bước Seasonal Naive rồi cộng lại sau dự báo. Với offset hằng, phép trừ/cộng triệt tiêu ở điểm dự báo Seasonal Naive.
+* **Hệ quả:** Không tuyên bố forecast phản ánh đầy đủ hay đo tác động nhân quả của chính sách phí. Giữ cách diễn giải giới hạn này trong báo cáo.
+
+### ADR-12: Đếm dòng file từ metadata footer Parquet
+* **Bối cảnh:** `file_rows_total` cần số dòng vật lý nhưng không cần quét file lần thứ hai.
+* **Quyết định:** Dùng PyArrow `pq.ParquetFile(path).metadata.num_rows` trên mỗi file Parquet tháng.
+* **Hệ quả:** Tránh một lượt đọc Spark bổ sung; nếu nguồn không còn là một file Parquet, phải điều chỉnh cách đọc metadata.
+
+### ADR-13: Hiệu chỉnh P95 cho hàng đợi kiểm định
+* **Bối cảnh:** Cần ngưỡng rà soát có thể đánh giá ngoài mẫu.
+* **Quyết định:** Tính P95 APE tổng doanh thu bằng linear percentile trên 24 tháng đầu kỳ kiểm định (`2023-10`–`2025-09`), ngưỡng `23.08394%`, rồi dùng trên 12 tháng cuối (`2025-10`–`2026-09`).
+* **Hệ quả:** Ba tháng cuối kỳ vượt ngưỡng; đây là cờ kiểm tra, không giải thích nguyên nhân. Forecast 36 tháng chưa có actual nên chờ.
+
+### ADR-14: CLI chỉ dựng lớp hạ nguồn từ artifact có sẵn
+* **Bối cảnh:** Manifest, Silver/Gold, dashboard và decision queue cần chạy trong Colab sau lần ETL đã có.
+* **Quyết định:** CLI đọc các CSV đã tổng hợp; không tải raw Parquet, khởi tạo Spark hoặc huấn luyện lại mô hình.
+* **Hệ quả:** Lần chạy CLI không thay thế, cũng không được ghi là lần chạy ETL Spark 129 tháng.
+
+### ADR-15: Không bịa metadata cho checkpoint lịch sử
+* **Bối cảnh:** Các checkpoint cũ chưa lưu SHA-256 và thời điểm quan sát từng file nguồn.
+* **Quyết định:** Giữ các trường lịch sử không quan sát được để trống; chỉ ghi metadata cho lần nạp mới khi thực sự có bằng chứng.
+* **Hệ quả:** Manifest phân biệt được dữ liệu có nguồn gốc kiểm chứng với phần metadata chưa từng được thu thập.
 
 ---
 
@@ -102,7 +128,7 @@
 | Tiêu chí Kiểm định | Mục tiêu / Kỳ vọng | Kết quả Thực tế | Đánh giá |
 | :--- | :--- | :--- | :--- |
 | **Sụt giảm Đáy dịch COVID (04/2020)** | Số chuyến 04/2020 sụt $> 70\%$ so với 04/2019 | Giảm 96.83037% | ✅ |
-| **Tính trọn vẹn tháng cuối (09/2026)** | Không lệch quá $30\%$ so với tháng 08/2026 | Lệch 16.26851% so với 08/2026; 10.85837% so với 07/2026 | ✅ |
+| **Tính trọn vẹn tháng cuối (09/2026)** | Không lệch quá $30\%$ so với tháng 08/2026 | Lệch 16.26851% so với 08/2026; 9.85837% so với 07/2026 | ✅ |
 | **Tỷ lệ Tháng "Ma" (`out_of_month_rate_pct`)** | Không tháng nào $> 1\%$ (so với `file_rows_total`) | Cao nhất 0.05545% | ✅ |
 | **Tỷ lệ Loại trừ Tầng A (`rejection_rate_tier_a_pct`)** | Trung bình $< 5\%$, không tháng nào $> 20\%$ (so với `raw_records`) | Trung bình gia quyền 0.75932%; cao nhất 9.50890% ở 2025-11 (397,607/4,181,420 dòng) | ✅ |
 | **Tổng số Dòng Thô ($\sum \text{file\_rows\_total}$)** | Kiểm chứng chính thức quy mô Big Data vật lý 10 năm (~600M–700M) | 689,093,408 dòng | ✅ |
@@ -161,7 +187,7 @@ Histogram chuẩn hóa tỷ trọng riêng trong cửa sổ hiển thị `[-5, 5
 | **Đầy dung lượng Google Drive miễn phí (15GB)** | Thấp | Nghiêm trọng | Tuyệt đối không lưu file Parquet thô lên Drive; chỉ lưu checkpoint JSON nhỏ (< 100KB/file, tổng 129 file < 15MB). |
 | **Mô hình phức tạp không thắng được Baseline** | Trung bình | Cao | Báo cáo trung thực và dùng Baseline Seasonal Naive làm dự báo chính thức (ADR-08); cấm tinh chỉnh tham số theo sai số Test. |
 
-## 5. Implementation Handoff (2026-11-14)
+## 5. Bản ghi lần chạy và sản phẩm (2026-11-14)
 
 | Hạng mục | Ghi nhận |
 | :--- | :--- |
@@ -200,14 +226,11 @@ Histogram chuẩn hóa tỷ trọng riêng trong cửa sổ hiển thị `[-5, 5
 - Chuỗi `revenue_per_trip` danh nghĩa lịch sử tăng khoảng gấp đôi (xấp xỉ **15.64 USD** ở 2016-01 lên **32.37 USD** ở 2026-09). Dự báo chọn Seasonal Naive theo **ADR-08**, lặp mẫu 12 tháng gần nhất nên đường dự báo giữ quanh **30 USD** và không ngoại suy xu hướng tăng dài hạn; đây là hệ quả của quy tắc mô hình, không phải kết luận rằng xu hướng lịch sử đã dừng.
 - Đến 2029-09, dự báo `n_trips` khoảng **3.92 triệu**, CI 95% khoảng **1.54–6.97 triệu**. Khoảng rộng nên dự báo ba năm cần trình bày như một **kịch bản**, không phải con số chắc chắn.
 
-**Ruling:** Với mô hình tương lai được chọn là Holt-Winters hoặc Seasonal Naive, pipeline ước lượng một offset cộng tính cho policy_congestion_fee, loại offset khỏi chuỗi trước khi tái huấn luyện mô hình đã chọn rồi cộng lại trong dự báo. Hai họ mô hình này không nhận biến ngoại sinh trực tiếp, trong khi Task 5.1 yêu cầu đưa chính sách vào dự báo. Khoảng tin cậy của offset có điều kiện trên hệ số ước lượng; đây là giới hạn phương pháp luận cần giữ trong báo cáo.
-
-**Ruling:** Đọc `file_rows_total` trực tiếp từ metadata footer Parquet bằng PyArrow, thay vì khởi chạy `spark.read.parquet(...).count()`. Giá trị đếm vẫn là số dòng vật lý chính xác; thao tác footer tránh quét file thô lần thứ hai. Nếu nguồn đổi từ một file Parquet mỗi tháng sang thư mục phân vùng hoặc định dạng khác, phần đọc footer cần đổi cùng nguồn dữ liệu.
 
 
 ---
 
-## 6. Nguồn dữ liệu (Task 6.2)
+## 6. Nguồn dữ liệu
 
 ### Nguồn chuyến Yellow Taxi
 
@@ -232,7 +255,7 @@ Các trường canonical dự án sử dụng (sau chuẩn hóa schema; đơn v�
 ### Taxi zone lookup và giới hạn phạm vi
 
 - **Nguồn bảng tra cứu:** [taxi_zone_lookup.csv](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv), liên kết được công bố từ trang dữ liệu TLC. Tải ngày **2026-11-13**. Bản dùng trong pipeline có 265 dòng; gồm `LocationID`, `Borough`, `Zone`, `service_zone`. `LocationID` được nối với `pulocationid` để hiển thị quận/vùng.
-- **Phạm vi nghiên cứu:** chỉ **NYC Yellow Taxi**; 129 tháng từ `2016-01` đến `2026-09`. Không gộp Green Taxi, FHV/HVFHV hoặc dữ liệu Uber/Lyft. Giai đoạn trước `2016-07` thiếu pickup Location ID trong schema nguồn và được xử lý theo quy tắc canonical của dự án.
+- **Phạm vi nghiên cứu:** chỉ **NYC Yellow Taxi**; 129 tháng từ `2016-01` đến `2026-09`. Không gộp Green Taxi, FHV/HVFHV hoặc dữ liệu Uber/Lyft. Tệp TLC `2016-01` được tải và kiểm chứng riêng ngày 2026-11-29: 151.251.087 byte, SHA-256 `ce6e01b31ec0bae7514e47058e85933ecaf7d75030b024bb368a82f1ebdb2544`, 10.905.067 dòng và 10.905.067 `PULocationID` khác null. Bằng chứng này chỉ áp dụng cho tệp tháng 01/2016; cutoff Top 10 hiện tại từ 07/2016 là giới hạn mã, không phải thiếu cột đã xác nhận cho sáu tháng đầu.
 - **Giới hạn nguồn:** các bản ghi do nhà cung cấp công nghệ gửi TLC; TLC nêu rằng không thể bảo đảm dữ liệu luôn chính xác/đầy đủ. Báo cáo cần trình bày các kiểm định chất lượng và giới hạn này.
 
 > Trạng thái tài liệu ngày 2026-11-14: DOCX/PDF đã có đủ 7 mục, nguồn dữ liệu, sơ đồ, 7 biểu đồ, ghi chú giới hạn và bốn ảnh Spark UI trong phụ lục C. Nội dung báo cáo dùng runtime summary 2026-11-13 cho kết quả toàn kỳ và log 2026-11-14 cho preflight. Các phiên bản Drive được đồng bộ lại sau khi cập nhật. Task 6.1 và 6.2 hoàn thành.
@@ -246,16 +269,16 @@ Cả 7 hình dưới đây được dựng ngày **2026-11-13** từ bản sao c
 1. [Số chuyến hợp lệ `n_trips` theo tháng](artifacts/monthly-n-trips.png) — Yellow Taxi, 2016-01–2026-09; vùng COVID và mốc bắt đầu phí tắc nghẽn được đánh dấu.
 2. [Doanh thu danh nghĩa trên mỗi chuyến](artifacts/monthly-revenue-per-trip.png) — `total_amount / n_trips`, USD/chuyến, chưa điều chỉnh lạm phát.
 3. [Phân bố 24 giờ: ngày thường và cuối tuần](artifacts/hourly-weekday-weekend.png) — số chuyến Tầng B trung bình trên mỗi ngày lịch cùng loại; cuối tuần gồm thứ Bảy và Chủ nhật.
-4. [Top 10 pickup taxi zone](artifacts/top-10-pickup-zones.png) — số chuyến và phần trăm trên tổng **573,279,741** chuyến có pickup zone hợp lệ, phạm vi 2016-07–2026-09 (các tháng trước 2016-07 không có pickup zone đầy đủ).
+4. [Top 10 pickup taxi zone](artifacts/top-10-pickup-zones.png) — số chuyến và phần trăm trên tổng **573,279,741** chuyến có pickup zone hợp lệ, phạm vi đang được tổng hợp 2016-07–2026-09 do cutoff mã hiện tại; Task 3.4 backfill 2016-01–06 còn mở.
 5. [Tip rate theo năm, chuyến thanh toán bằng thẻ](artifacts/annual-card-tip-rate.png) — `sum(tip_amount) / sum(fare_amount)` với `payment_type = 1`, Tầng B; 2026 chỉ gồm tháng 01–09.
 6. [Dự báo 36 tháng kèm CI 95%](artifacts/forecast-36-months-with-ci.png) — 2026-10–2029-09; CI áp dụng cho `n_trips` và `revenue_per_trip`; tổng doanh thu là tích của hai điểm dự báo và không có CI riêng.
 7. [Histogram `trip_distance` trước/sau làm sạch](artifacts/cleaning-trip-distance-2019-01.png) — tháng 2019-01, Tầng A; số mẫu trước lọc 7,696,080 và sau lọc 7,686,278. Histogram chuẩn hóa riêng trong cửa sổ hiển thị `[-5, 50)` mile; thống kê min/max và phân vị đầy đủ nằm tại mục 3.
 
 CSV hỗ trợ đọc số liệu: [Top 10 zone](artifacts/top-10-pickup-zones.csv), [bucket giờ/ngày](artifacts/hourly-weekday-weekend.csv), [tip rate năm](artifacts/annual-card-tip-rate.csv), [forecast 36 tháng](artifacts/forecast-36-months.csv).
 
-## 6.2. Bổ sung chiều sâu báo cáo (2026-11-14)
+## 8. Báo cáo hiện hành và phạm vi minh chứng
 
-Bản ngày 2026-11-14 trước lần cập nhật cuối, đã được thay bằng báo cáo hiện hành liên kết trong README.md: `DoAn_NhomXX_Processing_Analytics_expanded.docx` và `DoAn_NhomXX_Processing_Analytics_expanded.pdf` (25 trang). Bản này bổ sung bảng “Ánh xạ 7 mục đề bài” ở đầu báo cáo; mục “Bài toán và lập luận Big Data” theo 5V; mục “Input/Output”; cùng tóm tắt điều hành, bảng lược đồ 9 trường, vai trò công nghệ, funnel làm sạch 2019-01, phân vị trước/sau, benchmark và phạm vi chứng minh của Spark UI, diễn giải có số liệu cho các biểu đồ, bảng so sánh backtest/dự báo và sổ đăng ký minh chứng. Số liệu được đối chiếu với `evidence/runtime_summary_drive_2026-11-13.txt`, các CSV/PNG trong `artifacts/` và bảng kiểm định làm sạch ở mục 3 của file này.
+README liên kết bản hiện hành `Bao_cao_NYC_Yellow_Taxi_Pipeline_Analytics.docx` và `.pdf`. Các con số dưới đây đối chiếu với runtime summary, master CSV, artifact biểu đồ và nhật ký làm sạch; không dùng tên bản cũ hoặc số trang đã lỗi thời.
 
 - Mẫu 2019-01: 7,696,617 dòng vật lý; 537 dòng ngoài tháng; 9,802 dòng bị loại Tầng A (0.12736%); còn 7,686,278 dòng. Tầng B còn 7,451,269 dòng cho phân tích hành vi.
 - Top 10 pickup zone: 202,700,586 chuyến, 35.35806% trong mẫu số 573,279,741 chuyến có zone hợp lệ.
@@ -263,5 +286,5 @@ Bản ngày 2026-11-14 trước lần cập nhật cuối, đã được thay b�
 - Forecast: CI n_trips từ 3.64–4.92 triệu ở 2026-10 tới 1.54–6.97 triệu ở 2029-09; width cuối kỳ 5.43 triệu. Đây là kịch bản có bất định cao.
 - Benchmark 272,318 dòng/giây cho hai tháng tương đương ngoại suy tuyến tính 0.7029 giờ (~0.70 giờ); không phải thời gian chạy full ETL đã đo và không gồm tải dữ liệu.
 
-Không thay đổi mã task, logic ETL, tiêu chí lọc hay mô hình. Full ETL/analytics/forecast vẫn thuộc phiên Colab 2026-11-13; ảnh Spark UI thuộc preflight một tháng 2026-11-14.
+Full ETL/analytics/forecast thuộc phiên Colab 2026-11-13; ảnh Spark UI thuộc preflight một tháng 2026-11-14. CLI bổ sung chỉ dựng các lớp downstream từ CSV hiện có.
 
