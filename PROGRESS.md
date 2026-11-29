@@ -134,7 +134,7 @@
 | **Tổng số Dòng Thô ($\sum \text{file\_rows\_total}$)** | Kiểm chứng chính thức quy mô Big Data vật lý 10 năm (~600M–700M) | 689,093,408 dòng | ✅ |
 | **Tổng số Chuyến Hợp lệ ($\sum \text{n\_trips}$)** | Kiểm chứng tổng số cuốc xe hợp lệ sau lọc Tầng A phục vụ dự báo | 683,841,585 chuyến | ✅ |
 
-*(Ghi chú: Các ngưỡng là kỳ vọng ban đầu; nếu vượt thì ghi nhận và điều tra, không sửa bộ lọc cho vừa ngưỡng). Checkpoint tháng 2025-11 chỉ lưu tổng số bị loại, không lưu số loại riêng theo từng điều kiện; các điều kiện fare/total không hợp lệ, total_amount >= 1000 hoặc trip_distance âm là nguyên nhân khả dĩ, chưa thể quy kết điều kiện nào nếu không chạy audit chi tiết lại tháng đó.*
+*(Ghi chú: Các ngưỡng là kỳ vọng ban đầu; nếu vượt thì ghi nhận và điều tra, không sửa bộ lọc cho vừa ngưỡng). Audit lại Parquet 2025-11: 397,555 dòng dừng tại fare_amount null/≤0; 42 tại total_amount null/≤0; 10 tại total_amount ≥1,000 USD; 0 tại trip_distance null/âm. Tổng 397,607 dòng bị loại; 3,783,813 dòng còn lại khớp master. Đây là phân bổ theo điều kiện đầu tiên, không kết luận nguyên nhân upstream. Chi tiết, nguồn và SHA-256: [CSV](evidence/tier_a_audit_2025_11.csv), [JSON](evidence/tier_a_audit_2025_11.json).*
 
 ### Minh chứng làm sạch — Yellow Taxi 2019-01 (Task 2.5)
 
@@ -197,8 +197,8 @@ Histogram chuẩn hóa tỷ trọng riêng trong cửa sổ hiển thị `[-5, 5
 | Phạm vi đã viết | Mount Drive/Spark/Ngrok tùy chọn; tải file tháng; schema 9 cột; lọc hai tầng; checkpoint; đối chiếu DuckDB; benchmark; vòng ETL 129 tháng; master table; sanity checks; analytics; backtest; dự báo; hình và báo cáo Word. |
 | Trạng thái chạy | Notebook đã chạy trong Colab ngày 2026-11-13: preflight đạt, ETL 129 tháng hoàn tất, master 129 dòng được xuất; sanity, analytics, backtest, dự báo và báo cáo đã chạy. |
 | Kết quả quy mô | 689,093,408 dòng vật lý; 683,841,585 chuyến hợp lệ. ETL ghi nhận mọi tháng từ 2016-01 đến 2026-09. |
-| Preflight / benchmark | Spark 4.0.5. Đối chiếu Spark-DuckDB trên 2016-01, 2019-01, 2025-01 khớp số đếm/nhóm; sai số tương đối tổng tối đa lần lượt 7.71e-11, 3.06e-11, 1.12e-13. Benchmark 2016-03 và 2019-01: 272,318 dòng/giây; 689,093,408 / 272,318 / 3,600 = 0.7029 giờ, làm tròn **0.70 giờ** xử lý (ước lượng tuyến tính, chưa cộng thời gian tải). |
-| Sanity | Sụt giảm 04/2020: 96.83037%; tháng 09/2026 lệch 16.26851% so với tháng 08; out-of-month cao nhất 0.05545%; loại trừ Tầng A trung bình gia quyền 0.75932%, cao nhất 9.50890%. Các kiểm định đều đạt ngưỡng. |
+| Preflight / benchmark | Spark 4.0.5. Đối chiếu Spark-DuckDB trên 2016-01, 2019-01, 2025-01 khớp số đếm/nhóm; sai số tương đối tổng tối đa lần lượt 7.71e-11, 3.06e-11, 1.12e-13. Throughput 272,318 dòng/giây chỉ đo trên hai tệp 2016-03 và 2019-01; không ngoại suy runtime 129 tháng và chưa đo A/B khi bật/tắt pushdown. |
+| Sanity | Sụt giảm 04/2020: 96.83037%; tháng 09/2026 lệch 16.26851% so với tháng 08; out-of-month cao nhất 0.05545%; loại trừ Tầng A trung bình gia quyền 0.75932%, cao nhất 9.50890%. Audit 11/2025 tách được điều kiện loại và khớp master; các kiểm định tổng hợp đều đạt ngưỡng. |
 | Backtest / forecast | Mô hình chọn cho số chuyến: Prophet (MAPE 7.47644%); revenue/trip: Seasonal Naive (MAPE 7.27711%). Đã tạo dự báo 36 tháng từ 2026-10 đến 2029-09 và hình PNG. |
 | Artifacts Drive | `/content/drive/MyDrive/checkpoints_taxi/artifacts/`: CSV/PNG dự báo, DOCX báo cáo, Spark execution plan và `runtime_summary.txt`; master CSV/Parquet ở thư mục `checkpoints_taxi`. |
 | Báo cáo nghiệm thu đã đồng bộ | [DOCX trên Drive](https://docs.google.com/document/d/1SGN9LVYjJmJezt3Ej4nfcaejPE1OsYo4/edit?usp=drivesdk) · [PDF trên Drive](https://drive.google.com/file/d/1vCXgPwdElQYdm-CWkiYWYbYUNAo1kyIs/view?usp=drivesdk); cập nhật 2026-11-14. |
@@ -284,7 +284,7 @@ README liên kết bản hiện hành `Bao_cao_NYC_Yellow_Taxi_Pipeline_Analytic
 - Top 10 pickup zone: 202,700,586 chuyến, 35.35806% trong mẫu số 573,279,741 chuyến có zone hợp lệ.
 - Hourly: đỉnh ngày thường 18:00 = 11,321.54 chuyến/ngày; đỉnh cuối tuần 18:00 = 9,395.26.
 - Forecast: CI n_trips từ 3.64–4.92 triệu ở 2026-10 tới 1.54–6.97 triệu ở 2029-09; width cuối kỳ 5.43 triệu. Đây là kịch bản có bất định cao.
-- Benchmark 272,318 dòng/giây cho hai tháng tương đương ngoại suy tuyến tính 0.7029 giờ (~0.70 giờ); không phải thời gian chạy full ETL đã đo và không gồm tải dữ liệu.
+- Benchmark đạt 272,318 dòng/giây trên hai tệp mẫu 2016-03 và 2019-01. Không ngoại suy thời gian cho 129 tháng; chưa đo byte I/O hoặc lợi ích pushdown bằng thử nghiệm bật/tắt cùng tệp.
 
 Full ETL/analytics/forecast thuộc phiên Colab 2026-11-13; ảnh Spark UI thuộc preflight một tháng 2026-11-14. CLI bổ sung chỉ dựng các lớp downstream từ CSV hiện có.
 

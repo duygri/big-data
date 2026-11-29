@@ -1,0 +1,23 @@
+{
+  "source_file": "yellow_tripdata_2025-11.parquet",
+  "source_url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-11.parquet",
+  "source_page": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+  "verified_on": "2026-11-29",
+  "size_bytes": 71134255,
+  "sha256": "2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab",
+  "footer_rows": 4181444,
+  "in_month_rows": 4181420,
+  "tier_a_rows": 3783813,
+  "rejected_tier_a_rows": 397607,
+  "rejection_rate_pct": 9.50889889,
+  "first_failure_counts": {
+    "fare_amount_not_positive_or_null": 397555,
+    "total_amount_not_positive_or_null": 42,
+    "total_amount_at_least_1000": 10,
+    "trip_distance_negative_or_null_after_prior_filters": 0
+  },
+  "master_n_trips": 3783813,
+  "matches_master": true,
+  "counting_method": "Ordered first-failed-condition buckets; each row is counted once. This attributes filter failures, not upstream cause.",
+  "audit_csv": "tier_a_audit_2025_11.csv"
+}

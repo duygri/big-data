@@ -1,0 +1,8 @@
+﻿step,input_rows,excluded_rows,remaining_rows,rule
+Parquet footer,4181444,0,4181444,physical rows from metadata footer
+Pickup in 2025-11,4181444,24,4181420,pickup >= 2025-11-01 and pickup < 2025-12-01
+fare_amount > 0,4181420,397555,3783865,first failed condition among in-month records
+total_amount > 0,3783865,42,3783823,first failed condition among remaining records
+total_amount < 1000,3783823,10,3783813,first failed condition among remaining records
+trip_distance >= 0,3783813,0,3783813,first failed condition among remaining records
+Tier A total,4181420,397607,3783813,rejection rate 9.50889889%

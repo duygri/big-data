@@ -6,6 +6,7 @@
 
 - [Tải bản DOCX](Bao_cao_NYC_Yellow_Taxi_Pipeline_Analytics.docx)
 - [Tải bản PDF](Bao_cao_NYC_Yellow_Taxi_Pipeline_Analytics.pdf)
+- [Mã nguồn GitHub](https://github.com/duygri/big-data) (public, đã kiểm tra ngày 29/11/2026).
 
 ## Bảy giai đoạn của đồ án
 
@@ -40,6 +41,7 @@ CLI chỉ dùng các CSV có sẵn và manifest checkpoint nếu có. Nó không
 - `data/gold/decision/monthly_review_queue.csv`: 36 tháng kiểm định và 36 tháng dự báo chờ actual.
 - `dashboard/index.html`: dashboard offline, tạo từ các CSV nói trên.
 - `data/pipeline_run_summary.json`: số dòng, ngưỡng, tháng cần rà soát và đường dẫn đầu ra.
+- `evidence/tier_a_audit_2025_11.csv` và `.json`: phân rã bộ lọc từ Parquet TLC tháng 11/2025, kèm SHA-256 và cách đếm.
 
 ## Quy tắc rà soát
 
@@ -61,6 +63,6 @@ Ngưỡng P95 được tính từ APE tổng tiền của 24 tháng kiểm đị
 ## Nguồn và giới hạn
 
 - Master, phân tích, backtest, forecast, biểu đồ và bằng chứng Spark hiện có nằm trong `artifacts/` và `evidence/`.
-- Raw Parquet không được đóng gói. Bronze chỉ là manifest tham chiếu, không phải raw landing zone. Với 129 tháng lịch sử, hash/thời điểm chưa từng lưu được để trống, không dựng lại.
+- Raw Parquet không được đóng gói. Bronze chỉ là manifest tham chiếu, không phải raw landing zone. Với 129 tháng lịch sử, hash/thời điểm chưa từng lưu được để trống, không dựng lại. Riêng 11/2025 được tải lại để audit; SHA-256 và số đếm được lưu trong `evidence/tier_a_audit_2025_11.json`.
 - Dữ liệu tiền là USD danh nghĩa. Quy trình xử lý theo lô tháng; đồ án không dùng Kafka/streaming.
 - Top 10 hiện cộng zone counts từ `2016-07` đến `2026-09` do cutoff trong bước tổng hợp; tệp TLC `2016-01` đã kiểm chứng có `PULocationID`, nhưng Task 3.4 backfill sáu tháng đầu còn mở. Không coi biểu đồ hiện tại là đủ 2016–2026.
