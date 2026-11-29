@@ -1,0 +1,101 @@
+Spark 4.0.5 | local[2] | TLC Yellow Taxi 2025-12
+Monthly Tier B groupBy and broadcast lookup. Separate sample run.
+== Physical Plan ==
+AdaptiveSparkPlan (14)
++- TakeOrderedAndProject (13)
+   +- Project (12)
+      +- BroadcastHashJoin LeftOuter BuildRight (11)
+         :- HashAggregate (6)
+         :  +- Exchange (5)
+         :     +- HashAggregate (4)
+         :        +- Project (3)
+         :           +- Filter (2)
+         :              +- Scan parquet  (1)
+         +- BroadcastExchange (10)
+            +- Project (9)
+               +- Filter (8)
+                  +- Scan csv  (7)
+
+
+(1) Scan parquet
+Output [7]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3L, trip_distance#4, PULocationID#7, fare_amount#10, total_amount#16]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/bigdata/tmp/supplemental_report_evidence/yellow_tripdata_2025-12.parquet]
+PushedFilters: [IsNotNull(tpep_pickup_datetime), IsNotNull(fare_amount), IsNotNull(total_amount), IsNotNull(trip_distance), IsNotNull(passenger_count), IsNotNull(tpep_dropoff_datetime), GreaterThanOrEqual(tpep_pickup_datetime,2025-12-01T00:00), LessThan(tpep_pickup_datetime,2026-01-01T00:00), GreaterThan(fare_amount,0.0), GreaterThan(total_amount,0.0), LessThan(total_amount,1000.0), GreaterThanOrEqual(trip_distance,0.0), GreaterThan(passenger_count,0)]
+ReadSchema: struct<tpep_pickup_datetime:timestamp_ntz,tpep_dropoff_datetime:timestamp_ntz,passenger_count:bigint,trip_distance:double,PULocationID:int,fare_amount:double,total_amount:double>
+
+(2) Filter
+Input [7]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3L, trip_distance#4, PULocationID#7, fare_amount#10, total_amount#16]
+Condition : (((((((((((((((isnotnull(tpep_pickup_datetime#1) AND isnotnull(fare_amount#10)) AND isnotnull(total_amount#16)) AND isnotnull(trip_distance#4)) AND isnotnull(passenger_count#3L)) AND isnotnull(tpep_dropoff_datetime#2)) AND (tpep_pickup_datetime#1 >= 2025-12-01 00:00:00)) AND (tpep_pickup_datetime#1 < 2026-01-01 00:00:00)) AND (fare_amount#10 > 0.0)) AND (total_amount#16 > 0.0)) AND (total_amount#16 < 1000.0)) AND (trip_distance#4 >= 0.0)) AND (passenger_count#3L > 0)) AND ((cast((cast(cast(tpep_dropoff_datetime#2 as timestamp) as bigint) - cast(cast(tpep_pickup_datetime#1 as timestamp) as bigint)) as double) / 60.0) >= 1.0)) AND ((cast((cast(cast(tpep_dropoff_datetime#2 as timestamp) as bigint) - cast(cast(tpep_pickup_datetime#1 as timestamp) as bigint)) as double) / 60.0) <= 180.0)) AND CASE WHEN ((cast((cast(cast(tpep_dropoff_datetime#2 as timestamp) as bigint) - cast(cast(tpep_pickup_datetime#1 as timestamp) as bigint)) as double) / 60.0) > 0.0) THEN ((trip_distance#4 / ((cast((cast(cast(tpep_dropoff_datetime#2 as timestamp) as bigint) - cast(cast(tpep_pickup_datetime#1 as timestamp) as bigint)) as double) / 60.0) / 60.0)) < 65.0) END)
+
+(3) Project
+Output [1]: [PULocationID#7 AS pulocationid#21]
+Input [7]: [tpep_pickup_datetime#1, tpep_dropoff_datetime#2, passenger_count#3L, trip_distance#4, PULocationID#7, fare_amount#10, total_amount#16]
+
+(4) HashAggregate
+Input [1]: [pulocationid#21]
+Keys [1]: [pulocationid#21]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#48L]
+Results [2]: [pulocationid#21, count#49L]
+
+(5) Exchange
+Input [2]: [pulocationid#21, count#49L]
+Arguments: hashpartitioning(pulocationid#21, 8), ENSURE_REQUIREMENTS, [plan_id=53]
+
+(6) HashAggregate
+Input [2]: [pulocationid#21, count#49L]
+Keys [1]: [pulocationid#21]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#24L]
+Results [2]: [pulocationid#21, count(1)#24L AS count#22L]
+
+(7) Scan csv
+Output [3]: [LocationID#42, Borough#43, Zone#44]
+Batched: false
+Location: InMemoryFileIndex [file:/D:/bigdata/tmp/supplemental_report_evidence/taxi_zone_lookup.csv]
+ReadSchema: struct<LocationID:string,Borough:string,Zone:string>
+
+(8) Filter
+Input [3]: [LocationID#42, Borough#43, Zone#44]
+Condition : isnotnull(cast(LocationID#42 as int))
+
+(9) Project
+Output [3]: [cast(LocationID#42 as int) AS pulocationid#46, Borough#43, Zone#44]
+Input [3]: [LocationID#42, Borough#43, Zone#44]
+
+(10) BroadcastExchange
+Input [3]: [pulocationid#46, Borough#43, Zone#44]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=56]
+
+(11) BroadcastHashJoin
+Left keys [1]: [pulocationid#21]
+Right keys [1]: [pulocationid#46]
+Join type: LeftOuter
+Join condition: None
+
+(12) Project
+Output [4]: [pulocationid#21, count#22L, Borough#43, Zone#44]
+Input [5]: [pulocationid#21, count#22L, pulocationid#46, Borough#43, Zone#44]
+
+(13) TakeOrderedAndProject
+Input [4]: [pulocationid#21, count#22L, Borough#43, Zone#44]
+Arguments: 10, [count#22L DESC NULLS LAST], [pulocationid#21, count#22L, Borough#43, Zone#44]
+
+(14) AdaptiveSparkPlan
+Output [4]: [pulocationid#21, count#22L, Borough#43, Zone#44]
+Arguments: isFinalPlan=false
+
+
+
+Top 10 observed rows:
+{'pulocationid': 237, 'count': 164338, 'Borough': 'Manhattan', 'Zone': 'Upper East Side South'}
+{'pulocationid': 132, 'count': 149656, 'Borough': 'Queens', 'Zone': 'JFK Airport'}
+{'pulocationid': 236, 'count': 140152, 'Borough': 'Manhattan', 'Zone': 'Upper East Side North'}
+{'pulocationid': 161, 'count': 132008, 'Borough': 'Manhattan', 'Zone': 'Midtown Center'}
+{'pulocationid': 186, 'count': 115389, 'Borough': 'Manhattan', 'Zone': 'Penn Station/Madison Sq West'}
+{'pulocationid': 162, 'count': 111101, 'Borough': 'Manhattan', 'Zone': 'Midtown East'}
+{'pulocationid': 138, 'count': 105010, 'Borough': 'Queens', 'Zone': 'LaGuardia Airport'}
+{'pulocationid': 142, 'count': 104257, 'Borough': 'Manhattan', 'Zone': 'Lincoln Square East'}
+{'pulocationid': 230, 'count': 95692, 'Borough': 'Manhattan', 'Zone': 'Times Sq/Theatre District'}
+{'pulocationid': 163, 'count': 87459, 'Borough': 'Manhattan', 'Zone': 'Midtown North'}

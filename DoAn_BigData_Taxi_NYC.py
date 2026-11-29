@@ -23,14 +23,16 @@ from __future__ import annotations
 
 import calendar
 import gc
+import csv
+import hashlib
 import json
 import math
 import os
-import shutil
 import time
 import urllib.request
 import warnings
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -130,30 +132,47 @@ def checkpoint_path(value):
 
 
 def download_file(url, destination):
-    """Stream a public TLC file to local disk; return elapsed seconds and bytes."""
+    """Stream a public TLC file and return elapsed seconds, bytes, and SHA-256."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     started = time.perf_counter()
     request = urllib.request.Request(url, headers={"User-Agent": "NYC-Taxi-Student-Project/1.0"})
+    digest = hashlib.sha256()
+    byte_count = 0
     try:
         with urllib.request.urlopen(request, timeout=120) as response, temporary.open("wb") as output:
-            shutil.copyfileobj(response, output, length=1024 * 1024)
-        if temporary.stat().st_size == 0:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                output.write(chunk)
+                digest.update(chunk)
+                byte_count += len(chunk)
+        if byte_count == 0:
             raise IOError(f"Downloaded file is empty: {url}")
         temporary.replace(destination)
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
-    return time.perf_counter() - started, destination.stat().st_size
+    return time.perf_counter() - started, byte_count, digest.hexdigest()
+
+
+def sha256_file(path, chunk_size=1024 * 1024):
+    """Hash an already staged file without loading the full file into memory."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for chunk in iter(lambda: source.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def ensure_month_file(value):
     path = month_file_path(value)
     if path.exists() and path.stat().st_size:
-        return path, 0.0, path.stat().st_size, "reused"
-    elapsed, size = download_file(TLC_TRIP_BASE.format(month=month_key(value)), path)
-    return path, elapsed, size, "downloaded"
+        return path, 0.0, path.stat().st_size, "reused", sha256_file(path)
+    elapsed, size, sha256 = download_file(TLC_TRIP_BASE.format(month=month_key(value)), path)
+    return path, elapsed, size, "downloaded", sha256
 
 
 def ensure_zone_lookup():
@@ -212,7 +231,7 @@ def explain_month_filter_pushdown(value="2019-01", output_path=None):
     from contextlib import redirect_stdout
     from io import StringIO
 
-    path, _, _, _ = ensure_month_file(value)
+    path, _, _, _, _ = ensure_month_file(value)
     raw = spark.read.parquet(str(path))
     source_by_lower = {name.lower(): name for name in raw.columns}
     source_pickup = source_by_lower["tpep_pickup_datetime"]
@@ -412,9 +431,25 @@ def summarize_month_spark(path, value):
         gc.collect()
 
 
-def write_checkpoint(value, checkpoint):
+def ingestion_metadata(value, path, source_status, size_bytes, sha256, raw_retained=False):
+    """Capture provenance measured during this month’s current Colab run."""
+    return {
+        "source_uri": TLC_TRIP_BASE.format(month=month_key(value)),
+        "month": month_key(value),
+        "source_status": source_status,
+        "size_bytes": int(size_bytes),
+        "physical_rows": parquet_footer_rows(path),
+        "sha256": sha256,
+        "ingested_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "raw_retained": bool(raw_retained),
+    }
+
+
+def write_checkpoint(value, checkpoint, ingestion=None):
     destination = checkpoint_path(value)
     temporary = destination.with_suffix(".json.part")
+    if ingestion is not None:
+        checkpoint["ingestion"] = ingestion
     with temporary.open("w", encoding="utf-8") as output:
         json.dump(checkpoint, output, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     temporary.replace(destination)
@@ -430,10 +465,14 @@ def process_month(value, force=False, delete_raw=True):
         with destination.open(encoding="utf-8") as source:
             return json.load(source), {"skipped": True, "download_seconds": 0.0}
 
-    path, download_seconds, size_bytes, source = ensure_month_file(value)
+    path, download_seconds, size_bytes, source_status, sha256 = ensure_month_file(value)
     started = time.perf_counter()
     checkpoint = summarize_month_spark(path, value)
-    write_checkpoint(value, checkpoint)
+    provenance = ingestion_metadata(
+        value, path, source_status, size_bytes, sha256,
+        raw_retained=not delete_raw,
+    )
+    write_checkpoint(value, checkpoint, provenance)
     process_seconds = time.perf_counter() - started
     if delete_raw:
         path.unlink(missing_ok=True)
@@ -442,7 +481,8 @@ def process_month(value, force=False, delete_raw=True):
         "download_seconds": download_seconds,
         "process_seconds": process_seconds,
         "file_bytes": size_bytes,
-        "file_source": source,
+        "file_source": source_status,
+        "sha256": sha256,
     }
 
 # %% [markdown]
@@ -632,7 +672,7 @@ def run_preflight():
     benchmark_rows = []
 
     for month in sorted(set(validation_months + benchmark_months + schema_months)):
-        path, download_seconds, file_bytes, source = ensure_month_file(month)
+        path, download_seconds, file_bytes, source_status, sha256 = ensure_month_file(month)
         if month in schema_months:
             schema = normalize_and_filter_month(path, month).schema
             observed = [(field.name, field.dataType.simpleString()) for field in schema.fields]
@@ -642,7 +682,8 @@ def run_preflight():
             schema_results.append({"month": month, "columns_and_types": "exact"})
         started = time.perf_counter()
         checkpoint = summarize_month_spark(path, month)
-        write_checkpoint(month, checkpoint)
+        provenance = ingestion_metadata(month, path, source_status, file_bytes, sha256)
+        write_checkpoint(month, checkpoint, provenance)
         process_seconds = time.perf_counter() - started
         if month in validation_months:
             duck = summarize_month_duckdb(path, month)
@@ -656,7 +697,7 @@ def run_preflight():
                 "process_seconds": process_seconds,
                 "download_seconds": download_seconds,
                 "file_bytes": file_bytes,
-                "source": source,
+                "source": source_status,
             })
         path.unlink(missing_ok=True)
         gc.collect()
@@ -750,6 +791,62 @@ def load_checkpoints():
     return checkpoints
 
 
+def export_ingestion_manifest(checkpoint_map, destination):
+    """Atomically export observed ingestion data and honest legacy metadata."""
+    columns = [
+        "month", "source_uri", "source_status", "size_bytes", "physical_rows",
+        "sha256", "ingested_at_utc", "raw_retained",
+    ]
+    rows = []
+    for value in EXPECTED_MONTHS:
+        month = month_key(value)
+        checkpoint = checkpoint_map.get(month)
+        if checkpoint is None:
+            continue
+        audit = checkpoint.get("audit", {})
+        observed = checkpoint.get("ingestion")
+        if not isinstance(observed, dict):
+            observed = {}
+        source_uri = observed.get("source_uri") or TLC_TRIP_BASE.format(month=month)
+        physical_rows = observed.get("physical_rows")
+        if physical_rows in (None, ""):
+            physical_rows = audit.get("file_rows_total", "")
+        elif audit.get("file_rows_total") is not None and int(physical_rows) != int(audit["file_rows_total"]):
+            raise ValueError(
+                f"{month} physical row mismatch between ingestion metadata "
+                f"({physical_rows}) and checkpoint audit ({audit['file_rows_total']})."
+            )
+        legacy = not observed
+        rows.append({
+            "month": month,
+            "source_uri": source_uri,
+            "source_status": "legacy_processed_metadata_only" if legacy else observed.get("source_status", ""),
+            "size_bytes": "" if legacy else observed.get("size_bytes", ""),
+            "physical_rows": physical_rows,
+            "sha256": "" if legacy else observed.get("sha256", ""),
+            "ingested_at_utc": "" if legacy else observed.get("ingested_at_utc", ""),
+            "raw_retained": "false" if legacy else str(bool(observed.get("raw_retained", False))).lower(),
+        })
+
+    if not rows:
+        raise ValueError("Cannot export an ingestion manifest without checkpoint rows.")
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(destination.name + ".part")
+    try:
+        with temporary.open("w", encoding="utf-8", newline="") as output:
+            writer = csv.DictWriter(output, fieldnames=columns, extrasaction="raise")
+            writer.writeheader()
+            writer.writerows(rows)
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    return destination
+
+
 def assemble_master(checkpoints):
     records = []
     for value in EXPECTED_MONTHS:
@@ -770,6 +867,7 @@ def assemble_master(checkpoints):
     master = pd.DataFrame.from_records(records)
     master.to_parquet(DRIVE_ROOT / "df_master.parquet", index=False)
     master.to_csv(DRIVE_ROOT / "df_master.csv", index=False)
+    export_ingestion_manifest(checkpoints, DRIVE_ROOT / "ingestion_manifest.csv")
     return master
 
 
@@ -1573,7 +1671,7 @@ def create_acceptance_report(
         "is a point forecast. Where the policy-offset adapter is used, intervals "
         "are conditional on its estimated policy coefficient."
     )
-    destination = Path("/content/DoAn_NhomXX_Processing_Analytics.docx")
+    destination = Path("/content/NYC_Taxi_Acceptance_Report.docx")
     document.save(destination)
     return destination
 

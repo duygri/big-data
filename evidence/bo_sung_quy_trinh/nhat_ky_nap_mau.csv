@@ -1,0 +1,4 @@
+﻿month,source_url,http_status,size_bytes,sha256,downloaded_at_utc,physical_rows
+2016-01,https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2016-01.parquet,200,151251087,ce6e01b31ec0bae7514e47058e85933ecaf7d75030b024bb368a82f1ebdb2544,2026-11-29T10:29:05Z,10905067
+2019-01,https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2019-01.parquet,200,110439634,3ad95f39714bfc9864219e69e577f119925c6ba32d384ac68d40bdad1dc7726d,2026-11-29T10:29:07Z,7696617
+2025-12,https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-12.parquet,200,73701327,eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1,2026-11-29T10:29:00Z,4305006

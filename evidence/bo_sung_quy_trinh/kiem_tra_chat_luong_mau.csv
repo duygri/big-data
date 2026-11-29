@@ -1,0 +1,4 @@
+﻿month,raw_rows,in_month_rows,tier_a_rows,tier_b_rows,tier_a_total_usd,absent_source_fields,master_raw_rows,master_tier_a_rows,master_total_usd,tier_a_candidate_duplicate_excess,null_tpep_pickup_datetime,null_tpep_dropoff_datetime,null_passenger_count,null_trip_distance,null_pulocationid,null_payment_type,null_fare_amount,null_tip_amount,null_total_amount
+2016-01,10905067,10905067,10897983,10796100,170464339.00457615,,10905067,10897983,170464339.00457615,2,0,0,0,0,0,0,0,0,0
+2019-01,7696617,7696080,7686278,7451269,120352654.77313125,,7696617,7686278,120352654.77313125,1,0,0,28672,0,0,0,0,0,0
+2025-12,4305006,4304997,4254177,2943352,134434700.94002077,,4305006,4254177,134434700.94002238,0,0,0,1195482,0,0,0,0,0,0

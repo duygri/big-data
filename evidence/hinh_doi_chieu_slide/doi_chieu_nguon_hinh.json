@@ -1,0 +1,111 @@
+{
+  "input": {
+    "file": "yellow_tripdata_2025-12.parquet",
+    "source_url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-12.parquet",
+    "sha256": "eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1",
+    "physical_rows": 4305006,
+    "size_bytes": 73701327,
+    "field_count": 20,
+    "shown_fields": [
+      {
+        "column": "tpep_pickup_datetime",
+        "duckdb_type": "TIMESTAMP",
+        "meaning_vi": "Giờ đón"
+      },
+      {
+        "column": "tpep_dropoff_datetime",
+        "duckdb_type": "TIMESTAMP",
+        "meaning_vi": "Giờ trả"
+      },
+      {
+        "column": "passenger_count",
+        "duckdb_type": "BIGINT",
+        "meaning_vi": "Số khách"
+      },
+      {
+        "column": "trip_distance",
+        "duckdb_type": "DOUBLE",
+        "meaning_vi": "Dặm"
+      },
+      {
+        "column": "PULocationID",
+        "duckdb_type": "INTEGER",
+        "meaning_vi": "Mã vùng đón"
+      },
+      {
+        "column": "total_amount",
+        "duckdb_type": "DOUBLE",
+        "meaning_vi": "Tổng tiền"
+      }
+    ]
+  },
+  "output": {
+    "master_file": "artifacts/df_master_backtest_source.csv",
+    "master_last": {
+      "ds": "2026-09-01",
+      "file_rows_total": "3876044",
+      "n_trips": "3859418",
+      "sum_total": "124946646.32005371",
+      "revenue_per_trip": "32.374478825577775",
+      "sum_distance": "19198970.46999629",
+      "avg_distance": "4.974576599372312"
+    },
+    "forecast_file": "artifacts/forecast-36-months.csv",
+    "forecast_first": {
+      "ds": "2026-10-01",
+      "n_trips_forecast": "4274917.461191956",
+      "n_trips_lower_95": "3637742.0809967546",
+      "n_trips_upper_95": "4918550.393648793",
+      "n_trips_model": "Prophet",
+      "revenue_per_trip_forecast": "29.43384023629886",
+      "revenue_per_trip_lower_95": "25.680032889860925",
+      "revenue_per_trip_upper_95": "35.35703528512536",
+      "revenue_per_trip_model": "Seasonal Naive",
+      "total_revenue_forecast": "125827237.57608835"
+    }
+  },
+  "demo": {
+    "manifest_file": "evidence/bo_sung_quy_trinh/nhat_ky_nap_mau.csv",
+    "quality_file": "evidence/bo_sung_quy_trinh/kiem_tra_chat_luong_mau.csv",
+    "observed_quality": {
+      "month": "2025-12",
+      "raw_rows": "4305006",
+      "in_month_rows": "4304997",
+      "tier_a_rows": "4254177",
+      "tier_b_rows": "2943352",
+      "tier_a_total_usd": "134434700.94002077",
+      "absent_source_fields": "",
+      "master_raw_rows": "4305006",
+      "master_tier_a_rows": "4254177",
+      "master_total_usd": "134434700.94002238",
+      "tier_a_candidate_duplicate_excess": "0",
+      "null_tpep_pickup_datetime": "0",
+      "null_tpep_dropoff_datetime": "0",
+      "null_passenger_count": "1195482",
+      "null_trip_distance": "0",
+      "null_pulocationid": "0",
+      "null_payment_type": "0",
+      "null_fare_amount": "0",
+      "null_tip_amount": "0",
+      "null_total_amount": "0"
+    },
+    "review_file": "evidence/bo_sung_quy_trinh/ra_soat_2025_12.json",
+    "review": {
+      "month": "2025-12",
+      "actual_trips": 4254177.0,
+      "forecast_trips": 3734373.8371626064,
+      "actual_usd_per_trip": 31.6006364897,
+      "forecast_usd_per_trip": 24.93295052,
+      "actual_total_usd": 134434700.94002238,
+      "forecast_total_usd": 93108958.10508874,
+      "gap_usd": 41325742.83493364,
+      "ape_pct": 30.740383655385962,
+      "threshold_pct": 23.083939976483126,
+      "observed_parquet_tier_a_rows": 4254177,
+      "observed_parquet_tier_a_total_usd": 134434700.94002077,
+      "matches_master": true,
+      "trips_component_usd": 14693168.667092524,
+      "usd_per_trip_component_usd": 26632574.16759216
+    }
+  }
+}

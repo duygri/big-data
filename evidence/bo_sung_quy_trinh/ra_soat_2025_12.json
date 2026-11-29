@@ -1,0 +1,17 @@
+{
+  "month": "2025-12",
+  "actual_trips": 4254177.0,
+  "forecast_trips": 3734373.8371626064,
+  "actual_usd_per_trip": 31.6006364897,
+  "forecast_usd_per_trip": 24.93295052,
+  "actual_total_usd": 134434700.94002238,
+  "forecast_total_usd": 93108958.10508874,
+  "gap_usd": 41325742.83493364,
+  "ape_pct": 30.740383655385962,
+  "threshold_pct": 23.083939976483126,
+  "observed_parquet_tier_a_rows": 4254177,
+  "observed_parquet_tier_a_total_usd": 134434700.94002077,
+  "matches_master": true,
+  "trips_component_usd": 14693168.667092524,
+  "usd_per_trip_component_usd": 26632574.16759216
+}
