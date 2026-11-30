@@ -1,0 +1,25 @@
+{
+  "application_id": "app-20261130031739-0002",
+  "prometheus_snapshot_utc": "2026-11-30T03:22:16.420013+00:00",
+  "eventlog_application_id": "app-20261130031739-0002",
+  "prometheus_totals": {
+    "metrics_executor_completedTasks_total": 93.0,
+    "metrics_executor_totalInputBytes_bytes_total": 307963648.0,
+    "metrics_executor_totalShuffleRead_bytes_total": 153181980.0,
+    "metrics_executor_totalShuffleWrite_bytes_total": 153031496.0
+  },
+  "eventlog_totals": {
+    "tasks": 93,
+    "input_bytes": 307963648,
+    "shuffle_remote_read_bytes": 76583442,
+    "shuffle_local_read_bytes": 76598538,
+    "shuffle_write_bytes": 153031496
+  },
+  "checks": {
+    "completed_tasks_match": true,
+    "input_bytes_match": true,
+    "shuffle_read_bytes_match": true,
+    "shuffle_write_bytes_match": true
+  },
+  "all_match": true
+}

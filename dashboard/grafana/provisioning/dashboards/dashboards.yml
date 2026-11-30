@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Spark monitoring
+    orgId: 1
+    folder: Big Data project
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

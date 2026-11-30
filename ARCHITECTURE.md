@@ -65,6 +65,8 @@ flowchart LR
 
 **Lưu trữ:** Bronze của bản CLI là `source_manifest.csv`, chỉ ghi nhận nguồn. Parquet thô nằm tạm trên SSD Colab trong lần ETL và không được đóng gói vào repo. Silver/Gold là các CSV được dựng từ dữ liệu/artifact đã xử lý; CLI không tạo lại checkpoint Spark.
 
+**Quan sát tùy chọn:** profile Docker Compose `monitoring` bổ sung Prometheus và Grafana cho demo Spark standalone gồm master và hai worker. Dashboard đọc metrics thật của tiến trình Spark trên cùng máy vật lý; nó không theo dõi ETL Colab 129 tháng và không thay dashboard HTML/Power BI.
+
 ---
 
 ## 2. Thiết kế Mô hình Dữ liệu & Chuẩn hóa 9 Cột (Canonical Schema)
@@ -226,3 +228,7 @@ sequenceDiagram
 - **CLI Colab:** `run_full_pipeline.py` chỉ xác thực các CSV hiện có, dựng manifest/lớp Bronze-Silver-Gold, decision queue và dashboard. CLI không tải Parquet, không khởi tạo Spark, không chạy lại ETL và không huấn luyện mô hình.
 
 **Checkpoint ứng dụng và Spark checkpoint là hai khái niệm khác nhau.** `checkpoint_YYYY_MM.json` là tệp ứng dụng lưu kết quả tổng hợp tháng để chạy lại an toàn. Nó không gọi cơ chế `DataFrame/RDD.checkpoint()` của Spark và không cắt lineage Spark.
+
+### 7.1. Giám sát demo Spark bằng Grafana
+
+`docker/spark-cluster/compose.yaml` có profile `monitoring`; Prometheus scrape Spark master/worker và driver exporter, Grafana provision datasource/dashboard. Grafana chỉ bind `127.0.0.1:3000`. App `app-20261130031739-0002` xử lý hai tệp Yellow Taxi thật đặt trong MinIO; event log ghi 93 task, 307.963.648 byte input, 153.181.980 byte shuffle read và 153.031.496 byte shuffle write. Hai worker là container trên một host. Sau khi app dừng, driver hiển thị INACTIVE còn master và workers UP. Xem ảnh và đối chiếu metrics ở `evidence/grafana/README.md` và `evidence/grafana/`.

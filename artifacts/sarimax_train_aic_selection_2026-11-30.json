@@ -1,0 +1,189 @@
+{
+  "generated_at_local": "2026-11-30",
+  "purpose": "Reproduce the notebook SARIMAX candidate ranking on the existing 93-month training slice; not a rerun of the 129-month ETL or a replacement for recorded Colab evaluation metrics.",
+  "source_master": "artifacts/df_master_backtest_source.csv",
+  "source_sha256": "663bf8d329489ac1235a76436a5a893ff3abd3d992575d9ffdd09265370b44cc",
+  "training_period": "2016-01 through 2023-09",
+  "training_months": 93,
+  "selection_metric": "AIC minimized on training rows only",
+  "software": {
+    "statsmodels": "0.15.0",
+    "python": "3.12",
+    "maxiter": 200,
+    "trend": "n",
+    "enforce_stationarity": false,
+    "enforce_invertibility": false
+  },
+  "candidates": [
+    {
+      "order": [
+        1,
+        1,
+        1
+      ],
+      "seasonal_order": [
+        0,
+        1,
+        1,
+        12
+      ]
+    },
+    {
+      "order": [
+        0,
+        1,
+        1
+      ],
+      "seasonal_order": [
+        1,
+        1,
+        0,
+        12
+      ]
+    },
+    {
+      "order": [
+        1,
+        0,
+        1
+      ],
+      "seasonal_order": [
+        1,
+        1,
+        1,
+        12
+      ]
+    }
+  ],
+  "results": {
+    "n_trips": {
+      "selected": {
+        "order": [
+          1,
+          1,
+          1
+        ],
+        "seasonal_order": [
+          0,
+          1,
+          1,
+          12
+        ],
+        "aic": 1930.6068308462698,
+        "converged": true
+      },
+      "ranked_candidates": [
+        {
+          "order": [
+            1,
+            1,
+            1
+          ],
+          "seasonal_order": [
+            0,
+            1,
+            1,
+            12
+          ],
+          "aic": 1930.6068308462698,
+          "converged": true
+        },
+        {
+          "order": [
+            1,
+            0,
+            1
+          ],
+          "seasonal_order": [
+            1,
+            1,
+            1,
+            12
+          ],
+          "aic": 1971.0583128367437,
+          "converged": true
+        },
+        {
+          "order": [
+            0,
+            1,
+            1
+          ],
+          "seasonal_order": [
+            1,
+            1,
+            0,
+            12
+          ],
+          "aic": 1985.3322218760518,
+          "converged": true
+        }
+      ]
+    },
+    "revenue_per_trip": {
+      "selected": {
+        "order": [
+          1,
+          1,
+          1
+        ],
+        "seasonal_order": [
+          0,
+          1,
+          1,
+          12
+        ],
+        "aic": 174.61029663421337,
+        "converged": true
+      },
+      "ranked_candidates": [
+        {
+          "order": [
+            1,
+            1,
+            1
+          ],
+          "seasonal_order": [
+            0,
+            1,
+            1,
+            12
+          ],
+          "aic": 174.61029663421337,
+          "converged": true
+        },
+        {
+          "order": [
+            1,
+            0,
+            1
+          ],
+          "seasonal_order": [
+            1,
+            1,
+            1,
+            12
+          ],
+          "aic": 175.32799160168904,
+          "converged": true
+        },
+        {
+          "order": [
+            0,
+            1,
+            1
+          ],
+          "seasonal_order": [
+            1,
+            1,
+            0,
+            12
+          ],
+          "aic": 181.89607348324236,
+          "converged": true
+        }
+      ]
+    }
+  },
+  "metrics_source_unchanged": "artifacts/backtest-metrics.csv and evidence/runtime_summary_drive_2026-11-13.txt"
+}

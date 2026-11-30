@@ -17,7 +17,7 @@
 | Storage | Raw Parquet chỉ nằm trên SSD tạm Colab rồi bị xóa. Bronze là manifest tham chiếu, không giữ raw; Silver là master; Gold là analytics, model và decision CSV dựng từ artifact đã có. |
 | Processing | PySpark chuẩn hóa schema, lọc hai tầng và tổng hợp theo tháng. `local[*]` là xử lý song song trên một máy Colab, không phải cụm phân tán. |
 | Analytics | CSV phân tích, backtest 36 tháng và dự báo 36 tháng tương lai. Không tính lại mô hình khi chạy CLI. |
-| Presentation | Dashboard HTML offline và Power BI Desktop (`dashboard/powerbi/NYC_Taxi_Dashboard.pbix`); Hình 7.7–7.10 trong báo cáo. Chưa triển khai Power BI Service. |
+| Presentation | Dashboard HTML offline và Power BI Desktop (`dashboard/powerbi/NYC_Taxi_Dashboard.pbix`); Hình 7.7–7.10 trong báo cáo. Chưa triển khai Power BI Service. Grafana/Prometheus là giám sát kỹ thuật tùy chọn cho demo Spark Docker, không thay dashboard phân tích. |
 | Decision/Action | Hàng đợi P95 được xem qua FastAPI trên loopback. Webhook, email SMTP và Telegram là kênh tùy chọn; mặc định tắt, chỉ gửi khi có API key và yêu cầu dispatch rõ ràng. Người phụ trách vẫn quyết định hành động. |
 
 ## Chạy CLI trên Colab
@@ -48,13 +48,17 @@ CLI chỉ dùng các CSV có sẵn và manifest checkpoint nếu có. Nó không
 - `evidence/spark_cluster/two_worker_shuffle_metrics.json`, `two_worker_shuffle_stage_metrics.csv`, event log và `spark-two-worker-metrics.png`: kết quả shuffle giữa hai worker container từ job dùng hai tệp TLC thật. Hai worker cùng chạy trên một máy vật lý; đây không phải thử nghiệm scale-out nhiều máy.
 - `evidence/tier_a_audit_2025_11.csv` và `.json`: phân rã bộ lọc từ Parquet TLC tháng 11/2025, kèm SHA-256 và cách đếm.
 
-Benchmark I/O trên tệp 2019-01 đã hoàn tất bốn cấu hình. Chọn 9 cột giảm 9,26% Spark Input Metrics so với đọc đủ 19 cột; lọc tháng/ngày có `PushedFilters` nhưng không giảm thêm byte trong mẫu này. Demo hai worker ghi nhận 76.584.070 byte remote shuffle read. Các phép thử bổ sung không thay thế lần ETL Colab 129 tháng.
+Benchmark I/O trên tệp 2019-01 đã hoàn tất bốn cấu hình. Chọn 9 cột giảm 9,26% Spark Input Metrics so với đọc đủ 19 cột; lọc tháng/ngày có `PushedFilters` nhưng không giảm thêm byte trong mẫu này. Demo hai worker ghi nhận 76.583.442 byte remote shuffle read trong app `app-20261130031739-0002`. Các phép thử bổ sung không thay thế lần ETL Colab 129 tháng.
 
 ## Quy tắc rà soát
 
 Ngưỡng P95 được tính từ APE tổng tiền của 24 tháng kiểm định đầu (`2023-10`–`2025-09`) rồi dùng riêng cho 12 tháng cuối (`2025-10`–`2026-09`). Trên artifact hiện có, ngưỡng là khoảng `23,08394%`; các tháng vượt ngưỡng được sinh từ phép tính khi chạy CLI. Đây là tín hiệu để con người kiểm tra actual, dự báo và bối cảnh, không chứng minh nguyên nhân sai số.
 
 36 tháng từ `2026-10` đến `2029-09` là dự báo, chưa có actual nên không phát cảnh báo. Nguồn chỉ có khoảng 95% riêng cho số chuyến và USD/chuyến; không suy ra khoảng tổng tiền bằng cách nhân hai dải.
+
+## Grafana và Prometheus
+
+Compose có profile `monitoring` tùy chọn, hiển thị Spark master, hai worker và driver trên Grafana tại `http://127.0.0.1:3000`; Prometheus thu metrics cục bộ. Minh chứng thật tại [`evidence/grafana/`](evidence/grafana/): 93 task, 307.963.648 byte input, 153.181.980 byte shuffle read và 153.031.496 byte shuffle write, khớp event log. Phép thử dùng hai tệp TLC trong MinIO trên một máy vật lý; đây không phải giám sát ETL 129 tháng trên Colab. Cách chạy và giới hạn: [`evidence/grafana/README.md`](evidence/grafana/README.md).
 
 ## API Decision/Action
 

@@ -1,33 +1,33 @@
 {
-  "application_id": "app-20261130011353-0006",
+  "application_id": "app-20261130031739-0002",
   "application_name": "nyc-tlc-two-worker-shuffle-demo",
   "source_uri": "s3a://nyc-taxi/two-months/",
   "source_rows_with_pickup_zone": 14745987,
   "aggregated_zone_count": 263,
-  "event_log": "evidence/spark_cluster/eventlogs/app-20261130011353-0006",
+  "event_log": "evidence/spark_cluster/eventlogs/app-20261130031739-0002",
   "worker_count_seen_in_task_events": 2,
   "workers": {
     "172.18.0.5": {
-      "tasks": 60,
-      "input_bytes": 160309378,
-      "shuffle_remote_read_bytes": 37620690,
-      "shuffle_local_read_bytes": 39126522,
-      "shuffle_write_bytes": 78014735
+      "tasks": 25,
+      "input_bytes": 160292401,
+      "shuffle_remote_read_bytes": 37546158,
+      "shuffle_local_read_bytes": 39044118,
+      "shuffle_write_bytes": 78006024
     },
     "172.18.0.4": {
-      "tasks": 33,
-      "input_bytes": 147654255,
-      "shuffle_remote_read_bytes": 38963380,
-      "shuffle_local_read_bytes": 37471378,
-      "shuffle_write_bytes": 75016752
+      "tasks": 68,
+      "input_bytes": 147671247,
+      "shuffle_remote_read_bytes": 39037284,
+      "shuffle_local_read_bytes": 37554420,
+      "shuffle_write_bytes": 75025472
     }
   },
   "totals": {
     "tasks": 93,
-    "input_bytes": 307963633,
-    "shuffle_remote_read_bytes": 76584070,
-    "shuffle_local_read_bytes": 76597900,
-    "shuffle_write_bytes": 153031487
+    "input_bytes": 307963648,
+    "shuffle_remote_read_bytes": 76583442,
+    "shuffle_local_read_bytes": 76598538,
+    "shuffle_write_bytes": 153031496
   },
   "nontrivial_cross_worker_shuffle": true,
   "stage_executor_metrics": [
@@ -117,9 +117,9 @@
       "host": "172.18.0.4",
       "tasks": 8,
       "input_bytes": 0,
-      "shuffle_remote_read_bytes": 38963041,
-      "shuffle_local_read_bytes": 37470983,
-      "shuffle_write_bytes": 75316
+      "shuffle_remote_read_bytes": 38961567,
+      "shuffle_local_read_bytes": 37469989,
+      "shuffle_write_bytes": 75106
     },
     {
       "stage_id": 7,
@@ -127,9 +127,9 @@
       "host": "172.18.0.5",
       "tasks": 8,
       "input_bytes": 0,
-      "shuffle_remote_read_bytes": 37470058,
-      "shuffle_local_read_bytes": 38967266,
-      "shuffle_write_bytes": 75167
+      "shuffle_remote_read_bytes": 37471052,
+      "shuffle_local_read_bytes": 38968740,
+      "shuffle_write_bytes": 75378
     },
     {
       "stage_id": 10,
@@ -137,44 +137,44 @@
       "host": "172.18.0.5",
       "tasks": 1,
       "input_bytes": 0,
-      "shuffle_remote_read_bytes": 75316,
-      "shuffle_local_read_bytes": 75167,
+      "shuffle_remote_read_bytes": 75106,
+      "shuffle_local_read_bytes": 75378,
       "shuffle_write_bytes": 0
     },
     {
       "stage_id": 13,
-      "executor_id": "1",
-      "host": "172.18.0.5",
+      "executor_id": "0",
+      "host": "172.18.0.4",
       "tasks": 1,
       "input_bytes": 0,
-      "shuffle_remote_read_bytes": 75316,
-      "shuffle_local_read_bytes": 75167,
-      "shuffle_write_bytes": 7978
+      "shuffle_remote_read_bytes": 75378,
+      "shuffle_local_read_bytes": 75106,
+      "shuffle_write_bytes": 7986
     },
     {
       "stage_id": 17,
-      "executor_id": "1",
-      "host": "172.18.0.5",
+      "executor_id": "0",
+      "host": "172.18.0.4",
       "tasks": 16,
       "input_bytes": 0,
       "shuffle_remote_read_bytes": 0,
-      "shuffle_local_read_bytes": 7978,
+      "shuffle_local_read_bytes": 7986,
       "shuffle_write_bytes": 0
     },
     {
       "stage_id": 21,
-      "executor_id": "1",
-      "host": "172.18.0.5",
+      "executor_id": "0",
+      "host": "172.18.0.4",
       "tasks": 16,
-      "input_bytes": 15939,
+      "input_bytes": 15954,
       "shuffle_remote_read_bytes": 0,
       "shuffle_local_read_bytes": 0,
       "shuffle_write_bytes": 944
     },
     {
       "stage_id": 26,
-      "executor_id": "1",
-      "host": "172.18.0.5",
+      "executor_id": "0",
+      "host": "172.18.0.4",
       "tasks": 1,
       "input_bytes": 0,
       "shuffle_remote_read_bytes": 0,
@@ -183,8 +183,8 @@
     },
     {
       "stage_id": 30,
-      "executor_id": "1",
-      "host": "172.18.0.5",
+      "executor_id": "0",
+      "host": "172.18.0.4",
       "tasks": 1,
       "input_bytes": 1038,
       "shuffle_remote_read_bytes": 0,

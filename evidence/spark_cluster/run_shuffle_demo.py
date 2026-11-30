@@ -29,6 +29,7 @@ def main() -> None:
         .config("spark.driver.port", "39001")
         .config("spark.blockManager.port", "39002")
         .config("spark.ui.port", "4040")
+        .config("spark.ui.prometheus.enabled", "true")
         .config("spark.cores.max", "2")
         .config("spark.executor.instances", "2")
         .config("spark.executor.cores", "1")

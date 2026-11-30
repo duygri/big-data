@@ -200,5 +200,11 @@ flowchart LR
 - **Manifest:** đủ 129/129 URL có kích thước và SHA-256 của snapshot nguồn quan sát ngày 2026-11-30; `ingested_at_utc` lịch sử vẫn để trống vì không thể suy ra từ checkpoint.
 - **Dự báo:** Rolling Seasonal Naive one-step walk-forward có MAPE 4.34% cho USD/chuyến và 9.72% cho tổng doanh thu suy ra. Kết quả này là đánh giá bổ sung, không thay forecast open-loop cố định 36 tháng.
 - **Parquet I/O:** đủ 4/4 ca. Projection 9 cột giảm 9,26% Input Metrics so với đọc đủ 19 cột; các bộ lọc tháng/ngày được push xuống nhưng không giảm thêm byte trên tệp 2019-01. Ở từng ca scan, byte đọc được ghi nhận trên một executor.
-- **Cụm Spark/MinIO:** job mẫu 2019-01 và 2019-02 chạy qua một master và hai worker container. Event log có 93 task events, 153.031.487 byte shuffle ghi và 76.584.070 byte remote shuffle read. Hai worker là container trên cùng máy, không phải hai host vật lý; ETL 129 tháng không chạy lại trên cụm này.
-- **Bản báo cáo:** DOCX có Bảng 5.1, Bảng 5.2 và Hình 5.7 từ log/thực nghiệm. PDF được xuất từ Word sau khi cập nhật TOC; đã raster hóa và rà đủ 46 trang, bảng mới không còn bị tách tiêu đề khỏi dữ liệu.
+- **Cụm Spark/MinIO:** job mẫu 2019-01 và 2019-02 chạy qua một master và hai worker container. Event log có 93 task events, 153.031.496 byte shuffle ghi và 76.583.442 byte remote shuffle read. Hai worker là container trên cùng máy, không phải hai host vật lý; ETL 129 tháng không chạy lại trên cụm này.
+- **Bản báo cáo:** DOCX có Bảng 5.1, Bảng 5.2 và Hình 5.7 từ log/thực nghiệm. PDF được xuất từ Word sau khi cập nhật TOC; đã raster hóa và rà đủ 53 trang, bảng mới không còn bị tách tiêu đề khỏi dữ liệu.
+
+### 6.4. Grafana/Prometheus và hoàn thiện tiêu chí báo cáo
+
+- Profile Docker Compose tùy chọn giám sát metrics thật từ Spark master, hai worker và driver; ảnh trong `evidence/grafana/`. Demo dùng hai tệp TLC trên cùng một máy, không đại diện cluster đa host hay ETL Colab 129 tháng.
+- Event log app `app-20261130031739-0002`: 93 task; input 307.963.648 byte; shuffle read 153.181.980 byte, gồm 76.583.442 remote và 76.598.538 local; shuffle write 153.031.496 byte. Prometheus counters đã được đối chiếu với event log.
+- Báo cáo đã bổ sung công thức MAE/RMSE/MAPE, Seasonal Naive, cấu hình SARIMAX/Prophet, cách dựng forecast và P95, pseudo-code ETL, profile đầy đủ theo trường/năm/tháng, lý do chọn bảy chặng, ưu/nhược điểm và tài liệu tham khảo. PDF 53 trang được raster hóa, rà tất cả trang và sửa ngắt bảng ở Mục 2.5–2.6.

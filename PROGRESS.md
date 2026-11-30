@@ -303,8 +303,14 @@ Full ETL/analytics/forecast thuộc phiên Colab 2026-11-13; ảnh Spark UI thu�
 | Rolling Seasonal Naive | ✅ Hoàn tất | MAPE USD/chuyến 4.34% so với baseline cố định 7.28%; MAPE tổng tiền suy ra 9.72% so với 12.42%. Đây là one-step walk-forward, không thay dự báo cố định 36 tháng. |
 | Kéo rộng `review_action` trong PBIX | ✅ Tệp đã cập nhật | Thay đổi nằm trong `dashboard/powerbi/NYC_Taxi_Dashboard.pbix`; ảnh Hình 7.10 chưa xuất lại vì Power BI Desktop không có trong app trên máy. |
 | Benchmark byte Parquet 4 cấu hình | ✅ Hoàn tất | Trên cùng tệp 2019-01: projection 9 cột giảm 10.227.884 byte (9,26%); lọc tháng/ngày có PushedFilters nhưng không giảm thêm Input Metrics. |
-| Spark 1 master + 2 workers, MinIO, shuffle | ✅ Hoàn tất mẫu hai tháng | Event log ghi 93 task events, 153.031.487 byte shuffle ghi, 76.584.070 byte remote read. Hai worker chạy trong container trên một máy; không đo scale-out nhiều máy. |
-| Cập nhật DOCX/PDF | ✅ Hoàn tất | DOCX có bảng I/O, bảng shuffle, hình từ event log và TOC đã cập nhật; PDF xuất từ Word, 46 trang đã raster hóa và rà bố cục. |
+| Spark 1 master + 2 workers, MinIO, shuffle | ✅ Hoàn tất mẫu hai tháng | Event log ghi 93 task events, 153.031.496 byte shuffle ghi, 76.583.442 byte remote read. Hai worker chạy trong container trên một máy; không đo scale-out nhiều máy. |
+| Cập nhật DOCX/PDF | ✅ Hoàn tất | DOCX có bảng I/O, bảng shuffle, hình từ event log và TOC đã cập nhật; PDF xuất từ Word, 53 trang đã raster hóa và rà bố cục. |
 
 Docker Desktop disk image đã chuyển sang `D:\DockerDesktopData`; các image và container hiện có được giữ nguyên. Cụm Spark/MinIO đã khởi động lại để chạy benchmark mẫu.
 
+### 9.1. Grafana và cập nhật báo cáo — 30/11/2026
+
+- Grafana/Prometheus chạy trong profile Compose tùy chọn, bind localhost; dashboard quan sát app Spark Docker hai tệp TLC, không phải ETL Colab 129 tháng.
+- App `app-20261130031739-0002`: 93 task, 307.963.648 byte input, 153.181.980 byte shuffle read (76.583.442 remote + 76.598.538 local), 153.031.496 byte shuffle write. Hai worker container cùng một host.
+- `evidence/grafana/grafana-spark-monitoring.png` chụp khi app hoạt động; `grafana-spark-monitoring-after-run.png` cho thấy driver INACTIVE, master và hai worker UP. Số liệu dashboard khớp event log.
+- Báo cáo được bổ sung profile nguồn 129 tháng, thuật toán và chỉ số đánh giá, cấu hình mô hình, khoảng 95%, P95, pseudo-code ETL một lượt, lý do đủ bảy chặng, ưu/nhược điểm và nguồn tham khảo chính thức. PDF hiện hành có 53 trang sau khi cập nhật mục lục; kiểm tra trực quan toàn bộ trang. ZIP không tạo theo yêu cầu.

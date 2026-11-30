@@ -298,6 +298,8 @@ Lần chạy đủ 129 tháng và mô hình được ghi trong runtime ngày 202
 | Metadata manifest 129 URL | ✅ Hoàn tất | Có SHA-256, size và thời điểm quan sát từ nguồn TLC; `ingested_at_utc` gốc để trống. |
 | So sánh Rolling Seasonal Naive | ✅ Hoàn tất | Thêm metrics, summary, CSV từng tháng, PNG và mục 7.1.4 trong DOCX; không thay open-loop forecast. |
 | Byte I/O Parquet | ✅ 4/4 ca | Projection 9 cột giảm 9,26% Input Metrics; lọc tháng/ngày đều push predicate nhưng không giảm thêm byte trên mẫu 2019-01. |
-| Spark 1 master + 2 workers, MinIO, shuffle | ✅ Hoàn tất mẫu hai tháng | Event log thật ghi 76.584.070 byte remote shuffle read trên hai worker container cùng máy; không đại diện cluster nhiều máy. |
-| Cập nhật DOCX/PDF | ✅ Hoàn tất | Bảng 5.1, Bảng 5.2, Hình 5.7 đã chèn; TOC cập nhật; PDF xuất từ Word và 46 trang đã rà bố cục. |
-| Gói nộp từ `publish_repo` | ⏳ Chờ chốt | Sẽ đóng gói sau khi hoàn tất minh chứng và cập nhật PDF. |
+| Spark 1 master + 2 workers, MinIO, shuffle | ✅ Hoàn tất mẫu hai tháng | Event log thật ghi 76.583.442 byte remote shuffle read trên hai worker container cùng máy; không đại diện cluster nhiều máy. |
+| Cập nhật DOCX/PDF | ✅ Hoàn tất | Đã thêm hồ sơ dữ liệu, phương pháp dự báo, pseudo-code ETL, ưu/nhược điểm và tham khảo; TOC cập nhật; PDF xuất từ Word, 53 trang đã rà bố cục. |
+| Gói ZIP | Không tạo | Người dùng yêu cầu không tạo lại ZIP; dùng repo `publish_repo` làm nơi bàn giao. |
+| Grafana + Prometheus | ✅ Hoàn tất | Profile Compose tùy chọn; Grafana loopback; metrics đối chiếu event log cho app thật. Xem `evidence/grafana/README.md`. |
+| Nâng cấp nội dung báo cáo | ✅ Hoàn tất | Bổ sung công thức/chọn mô hình/khoảng 95%/P95, nguồn và quy mô theo năm/tháng, lý do chọn 7 chặng, ETL một lượt và hai mục ưu/nhược điểm. |
