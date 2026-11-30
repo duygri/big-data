@@ -12,3 +12,7 @@ Lệnh CLI tương đương trong Colab:
 ```python
 !python /content/drive/MyDrive/NYC_TLC_Full_Pipeline/run_full_pipeline.py --root /content/drive/MyDrive/NYC_TLC_Full_Pipeline
 ```
+
+## Preview Decision/Action qua FastAPI
+
+Sau khi CLI tạo `data/gold/decision/monthly_review_queue.csv`, có thể chạy API trong cùng runtime Colab để xem queue và dựng preview từ số liệu thật. Cài dependency riêng bằng `%pip install -r requirements-decision-api.txt`, sau đó chạy các cell tại [DECISION_API.md](DECISION_API.md). API chỉ bind `127.0.0.1`; không cần tunnel. Notification dispatch mặc định tắt.

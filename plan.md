@@ -1,6 +1,6 @@
 # KẾ HOẠCH ĐỒ ÁN NYC YELLOW TAXI
 
-> Quy trình trình bày theo bảy giai đoạn: Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action. Tài liệu chi tiết: [ARCHITECTURE.md](ARCHITECTURE.md), [RULES.md](RULES.md), [TASKS.md](TASKS.md), [COLAB_RUN.md](COLAB_RUN.md).
+> Quy trình trình bày theo bảy giai đoạn: Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action. Tài liệu chi tiết: [ARCHITECTURE.md](ARCHITECTURE.md), [RULES.md](RULES.md), [TASKS.md](TASKS.md), [COLAB_RUN.md](COLAB_RUN.md), [DECISION_API.md](DECISION_API.md).
 
 ## 1. Đề tài và phạm vi
 
@@ -18,9 +18,10 @@ flowchart LR
     C --> D["Processing: Spark local[*], schema, filter A/B, aggregate"]
     D --> E["Analytics: thống kê, backtest, forecast"]
     E --> F["Presentation: dashboard HTML offline"]
-    E --> G["Decision/Action: P95 review queue"]
+    E --> G["Decision/Action: P95 review queue + FastAPI"]
     F --> G
-    G --> H["Người phụ trách kiểm tra; không tự động hành động"]
+    G -->|dispatch rõ ràng, bật kênh, có API key| N["Webhook / Email / Telegram"]
+    G --> H["Người phụ trách kiểm tra và quyết định"]
 ```
 
 ### Giai đoạn 1 — Sources
@@ -29,7 +30,7 @@ Dùng đúng dữ liệu Yellow Taxi công khai của NYC TLC và bảng lookup 
 
 ### Giai đoạn 2 — Ingestion
 
-Notebook Colab tải từng tháng, ghi nhận thông tin nguồn mới (kích thước, SHA-256, thời điểm quan sát). Metadata của checkpoint lịch sử chưa được lưu trước đây để trống; không tự dựng hash hoặc timestamp.
+Notebook Colab tải từng tháng và ghi metadata quan sát được. Ngày 30/11/2026, nhóm stream lại URL của đủ 129 tháng để ghi dung lượng, SHA-256, Last-Modified và thời điểm kiểm tra. Các giá trị này mô tả nguồn lúc kiểm tra, không khôi phục hash hoặc thời điểm của lần ETL ban đầu; `ingested_at_utc` vẫn để trống.
 
 ### Giai đoạn 3 — Storage
 
@@ -51,7 +52,7 @@ Tạo biểu đồ từ artifact CSV thật và dashboard HTML tự chứa có t
 
 ### Giai đoạn 7 — Decision/Action
 
-Tính P95 APE doanh thu trên 24 tháng đầu của kỳ kiểm định rồi rà 12 tháng cuối. Xuất hàng đợi gồm tháng, actual, forecast, ngưỡng, trạng thái và đề xuất kiểm tra. 36 tháng dự báo tương lai chưa có actual nên chỉ ở trạng thái chờ. Người phụ trách quyết định bước tiếp theo; pipeline không tự gửi thông báo hay tác động hoạt động taxi.
+Tính P95 APE doanh thu trên 24 tháng đầu của kỳ kiểm định rồi rà 12 tháng cuối. Xuất hàng đợi gồm tháng, actual, forecast, ngưỡng, trạng thái và đề xuất kiểm tra. FastAPI local cho phép đọc queue, xem trước cảnh báo và dispatch qua Webhook, Email SMTP hoặc Telegram khi được bật rõ ràng và xác thực bằng API key. 36 tháng dự báo tương lai chưa có actual nên chỉ ở trạng thái chờ. Người phụ trách quyết định bước tiếp theo; hệ thống không tác động hoạt động taxi.
 
 ## 3. Rào chắn kỹ thuật
 
@@ -73,6 +74,6 @@ Tính P95 APE doanh thu trên 24 tháng đầu của kỳ kiểm định rồi r
 | Processing | 2.1–2.5 | Schema, lọc hai tầng, 129 tháng và kiểm định |
 | Analytics | 3.1–3.4, 4.1–5.1 | Zone, giờ/tip/doanh thu, backtest và forecast; 3.4 còn mở |
 | Presentation | 5.2–5.3, 6.1–6.3 | Biểu đồ, minh chứng, báo cáo và dashboard offline |
-| Decision/Action | 7.1 | P95 queue; người phụ trách rà soát, không tự hành động |
+| Decision/Action | 7.1–7.2 | P95 queue, FastAPI preview và dispatch tùy chọn; người phụ trách quyết định |
 
 Tiến độ và quyết định kỹ thuật: [PROGRESS.md](PROGRESS.md). Checklist task có DoD: [TASKS.md](TASKS.md). Quy tắc bảo toàn dữ liệu/mô hình: [RULES.md](RULES.md).

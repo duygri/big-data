@@ -35,6 +35,7 @@
 | **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | DOCS | Thành viên 5 | Tất cả | [x] |
 | **6.3** | Dashboard HTML tự chứa, dùng offline | PRESENTATION | Thành viên 5 | Task 2.6, 3.1–5.3 | [x] |
 | **7.1** | P95 và hàng đợi rà soát có người quyết định | DECISION | Thành viên 5 | Task 4.3, 5.1 | [x] |
+| **7.2** | FastAPI, preview và adapter thông báo có kiểm soát | DECISION | Thành viên 5 | Task 7.1, 6.3 | [x] |
 
 ### Nhật ký phiên chạy và minh chứng — 2026-11-14
 
@@ -279,6 +280,24 @@ Lần chạy đủ 129 tháng và mô hình được ghi trong runtime ngày 202
 #### Task 7.1: P95 và hàng đợi rà soát có người quyết định
 - **Owner:** Thành viên 5 | **Phụ thuộc:** Task 4.3, 5.1
 - **Mô tả:** Tính P95 APE tổng doanh thu từ 24 tháng kiểm định đầu (`2023-10`–`2025-09`) rồi dùng ngưỡng cho 12 tháng cuối (`2025-10`–`2026-09`). Ghi tháng vượt ngưỡng và đề xuất kiểm tra vào queue. Forecast tương lai chưa có actual nên ở trạng thái chờ.
-- **DoD:** `monthly_review_queue.csv` ghi phương pháp, hai kỳ, trạng thái và đề xuất; dashboard hiển thị queue; không tự gửi thông báo hoặc thực hiện hành động.
+- **DoD:** `monthly_review_queue.csv` ghi phương pháp, hai kỳ, trạng thái và đề xuất; dashboard hiển thị queue; API chỉ dispatch khi được bật/xác thực và không tự thực hiện hành động nghiệp vụ.
 
-**Tổng danh mục: 26 task; 25 đã hoàn thành, Task 3.4 còn mở.**
+#### Task 7.2: FastAPI và adapter thông báo có kiểm soát
+- **Owner:** Thành viên 5 | **Phụ thuộc:** Task 7.1, 6.3
+- **Mô tả:** Cung cấp health, review queue, preview và dispatch cho các hàng `review_required`; hỗ trợ Webhook, Email SMTP và Telegram qua adapter riêng.
+- **DoD:** API bind loopback; preview dùng queue thật và không gửi; dispatch mặc định tắt, cần API key và kênh được cấu hình; chỉ nhận tháng holdout có actual; SQLite chống gửi lặp; báo cáo ghi rõ con người quyết định hành động.
+
+**Tổng danh mục: 27 task; 26 đã hoàn thành, Task 3.4 còn mở.**
+
+## Bổ sung thực nghiệm và bàn giao — 30/11/2026
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Đồng bộ Power BI trong Mục 3.3 và Phụ lục A | ✅ Đã có | DOCX đã ghi PBIX và Hình 7.7–7.10. |
+| Kéo rộng `review_action` | ✅ PBIX đã sửa | `dashboard/powerbi/resize_review_action.py` cập nhật layout; chưa xuất lại Hình 7.10 vì Power BI Desktop không có trong app trên máy. |
+| Metadata manifest 129 URL | ✅ Hoàn tất | Có SHA-256, size và thời điểm quan sát từ nguồn TLC; `ingested_at_utc` gốc để trống. |
+| So sánh Rolling Seasonal Naive | ✅ Hoàn tất | Thêm metrics, summary, CSV từng tháng, PNG và mục 7.1.4 trong DOCX; không thay open-loop forecast. |
+| Byte I/O Parquet | ✅ 4/4 ca | Projection 9 cột giảm 9,26% Input Metrics; lọc tháng/ngày đều push predicate nhưng không giảm thêm byte trên mẫu 2019-01. |
+| Spark 1 master + 2 workers, MinIO, shuffle | ✅ Hoàn tất mẫu hai tháng | Event log thật ghi 76.584.070 byte remote shuffle read trên hai worker container cùng máy; không đại diện cluster nhiều máy. |
+| Cập nhật DOCX/PDF | ✅ Hoàn tất | Bảng 5.1, Bảng 5.2, Hình 5.7 đã chèn; TOC cập nhật; PDF xuất từ Word và 46 trang đã rà bố cục. |
+| Gói nộp từ `publish_repo` | ⏳ Chờ chốt | Sẽ đóng gói sau khi hoàn tất minh chứng và cập nhật PDF. |

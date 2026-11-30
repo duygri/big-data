@@ -1,0 +1,55 @@
+{
+  "mode": "preview_only",
+  "sent": false,
+  "count": 3,
+  "items": [
+    {
+      "month": "2025-10",
+      "subject": "NYC TLC cần rà soát sai số tháng 2025-10",
+      "text": "Tháng: 2025-10\nAPE doanh thu: 26.24% (ngưỡng P95: 23.08%)\nActual: $120,833,655.27\nDự báo: $89,124,562.48\nNguồn: backtest-thuc-te-du-bao-36-thang.csv\nĐề xuất: Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo.\nNgười phụ trách cần kiểm tra và quyết định bước tiếp theo.",
+      "data": {
+        "event": "nyc_tlc.review_required",
+        "dataset_role": "backtest",
+        "month": "2025-10",
+        "actual_total_revenue_usd": 120833655.26998897,
+        "forecast_total_revenue_usd": 89124562.47805803,
+        "ape_pct": 26.24193791132165,
+        "threshold_pct": 23.083939976483126,
+        "source_file": "backtest-thuc-te-du-bao-36-thang.csv",
+        "review_action": "Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo."
+      }
+    },
+    {
+      "month": "2025-11",
+      "subject": "NYC TLC cần rà soát sai số tháng 2025-11",
+      "text": "Tháng: 2025-11\nAPE doanh thu: 25.15% (ngưỡng P95: 23.08%)\nActual: $107,871,390.21\nDự báo: $80,736,489.22\nNguồn: backtest-thuc-te-du-bao-36-thang.csv\nĐề xuất: Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo.\nNgười phụ trách cần kiểm tra và quyết định bước tiếp theo.",
+      "data": {
+        "event": "nyc_tlc.review_required",
+        "dataset_role": "backtest",
+        "month": "2025-11",
+        "actual_total_revenue_usd": 107871390.20999242,
+        "forecast_total_revenue_usd": 80736489.21538304,
+        "ape_pct": 25.154863529417838,
+        "threshold_pct": 23.083939976483126,
+        "source_file": "backtest-thuc-te-du-bao-36-thang.csv",
+        "review_action": "Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo."
+      }
+    },
+    {
+      "month": "2025-12",
+      "subject": "NYC TLC cần rà soát sai số tháng 2025-12",
+      "text": "Tháng: 2025-12\nAPE doanh thu: 30.74% (ngưỡng P95: 23.08%)\nActual: $134,434,700.94\nDự báo: $93,108,958.11\nNguồn: backtest-thuc-te-du-bao-36-thang.csv\nĐề xuất: Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo.\nNgười phụ trách cần kiểm tra và quyết định bước tiếp theo.",
+      "data": {
+        "event": "nyc_tlc.review_required",
+        "dataset_role": "backtest",
+        "month": "2025-12",
+        "actual_total_revenue_usd": 134434700.94002238,
+        "forecast_total_revenue_usd": 93108958.10508874,
+        "ape_pct": 30.740383655385962,
+        "threshold_pct": 23.083939976483126,
+        "source_file": "backtest-thuc-te-du-bao-36-thang.csv",
+        "review_action": "Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo."
+      }
+    }
+  ]
+}

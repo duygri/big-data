@@ -1,0 +1,3 @@
+﻿target,model,RMSE,MAE,MAPE_pct,pre_fee_MAPE_pct,post_fee_MAPE_pct,evaluation_method,eligible_for_36_month_future_forecast
+revenue_per_trip,Frozen Seasonal Naive (open-loop),3.2955108854848194,2.1563460418777782,7.277106589847503,8.855496910508316,6.1496849322326375,36-month open-loop,yes
+revenue_per_trip,Rolling Seasonal Naive (one-step walk-forward),2.198530275290078,1.295962229731576,4.337986737734198,5.112762396703397,3.784575552756199,36 one-step forecasts; each step updates from observed actual t-12,no; actuals unavailable

@@ -1,0 +1,13 @@
+AdaptiveSparkPlan isFinalPlan=false
++- Sort [n_trips#144L DESC NULLS LAST], true, 0
+   +- Exchange rangepartitioning(n_trips#144L DESC NULLS LAST, 16), ENSURE_REQUIREMENTS, [plan_id=83]
+      +- HashAggregate(keys=[PULocationID#7L], functions=[count(1), sum(total_amount#16), avg(trip_distance#4)], output=[PULocationID#7L, n_trips#144L, sum_total_amount_usd#146, mean_trip_distance_mile#148])
+         +- Exchange hashpartitioning(PULocationID#7L, 16), ENSURE_REQUIREMENTS, [plan_id=80]
+            +- HashAggregate(keys=[PULocationID#7L], functions=[partial_count(1), partial_sum(total_amount#16), partial_avg(trip_distance#4)], output=[PULocationID#7L, count#202L, sum#203, sum#204, count#205L])
+               +- Exchange RoundRobinPartitioning(16), REPARTITION_BY_NUM, [plan_id=75]
+                  +- InMemoryTableScan [PULocationID#7L, total_amount#16, trip_distance#4]
+                        +- InMemoryRelation [PULocationID#7L, total_amount#16, trip_distance#4], StorageLevel(disk, memory, 1 replicas)
+                              +- *(1) Project [PULocationID#7L, total_amount#16, trip_distance#4]
+                                 +- *(1) Filter isnotnull(PULocationID#7L)
+                                    +- *(1) ColumnarToRow
+                                       +- FileScan parquet [trip_distance#4,PULocationID#7L,total_amount#16] Batched: true, DataFilters: [isnotnull(PULocationID#7L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[s3a://nyc-taxi/two-months], PartitionFilters: [], PushedFilters: [IsNotNull(PULocationID)], ReadSchema: struct<trip_distance:double,PULocationID:bigint,total_amount:double>

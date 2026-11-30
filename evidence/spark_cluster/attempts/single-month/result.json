@@ -1,0 +1,71 @@
+{
+  "application_id": "app-20261130010510-0005",
+  "source_uri": "s3a://nyc-taxi/yellow_tripdata_2019-01.parquet",
+  "source_rows": 7696080,
+  "aggregated_zone_count": 263,
+  "top_10_by_trip_count": [
+    {
+      "PULocationID": 237,
+      "n_trips": 332767,
+      "sum_total_amount_usd": 4430089.549984635,
+      "mean_trip_distance_mile": 1.6743461941839186
+    },
+    {
+      "PULocationID": 236,
+      "n_trips": 323281,
+      "sum_total_amount_usd": 3797296.959990831,
+      "mean_trip_distance_mile": 1.7805091545745606
+    },
+    {
+      "PULocationID": 161,
+      "n_trips": 312843,
+      "sum_total_amount_usd": 4445859.539989527,
+      "mean_trip_distance_mile": 2.230414457091924
+    },
+    {
+      "PULocationID": 162,
+      "n_trips": 277461,
+      "sum_total_amount_usd": 3868659.729992652,
+      "mean_trip_distance_mile": 2.2137050972930306
+    },
+    {
+      "PULocationID": 230,
+      "n_trips": 264120,
+      "sum_total_amount_usd": 4007445.1299914825,
+      "mean_trip_distance_mile": 2.5612641602302175
+    },
+    {
+      "PULocationID": 186,
+      "n_trips": 261009,
+      "sum_total_amount_usd": 3695261.079992951,
+      "mean_trip_distance_mile": 2.161660479140601
+    },
+    {
+      "PULocationID": 48,
+      "n_trips": 241344,
+      "sum_total_amount_usd": 3236610.9899951112,
+      "mean_trip_distance_mile": 2.2748994795810242
+    },
+    {
+      "PULocationID": 170,
+      "n_trips": 239603,
+      "sum_total_amount_usd": 3297122.0199959856,
+      "mean_trip_distance_mile": 2.1719153349499227
+    },
+    {
+      "PULocationID": 234,
+      "n_trips": 237918,
+      "sum_total_amount_usd": 3112336.5099968845,
+      "mean_trip_distance_mile": 1.9937763431098303
+    },
+    {
+      "PULocationID": 142,
+      "n_trips": 235552,
+      "sum_total_amount_usd": 2975042.7399971513,
+      "mean_trip_distance_mile": 2.029660499592445
+    }
+  ],
+  "shuffle_partitions": 8,
+  "file_max_partition_bytes": 16777216,
+  "hold_seconds": 120
+}

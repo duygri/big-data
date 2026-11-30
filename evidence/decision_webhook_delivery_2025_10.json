@@ -1,0 +1,21 @@
+{
+  "evidence": "Webhook.site free endpoint captured a real NYC TLC review alert",
+  "captured_at": "2026-11-29 19:22:45",
+  "endpoint_url_redacted": true,
+  "receiver_request_count": 1,
+  "request_method": "POST",
+  "content_type": "application/json",
+  "api_dispatch_status": "sent",
+  "api_dispatch_detail": "Webhook accepted message",
+  "payload": {
+    "event": "nyc_tlc.review_required",
+    "dataset_role": "backtest",
+    "month": "2025-10",
+    "actual_total_revenue_usd": 120833655.26998897,
+    "forecast_total_revenue_usd": 89124562.47805803,
+    "ape_pct": 26.24193791132165,
+    "threshold_pct": 23.083939976483126,
+    "source_file": "backtest-thuc-te-du-bao-36-thang.csv",
+    "review_action": "Đối chiếu chất lượng actual và dự báo, xem xét bối cảnh; người phụ trách quyết định bước tiếp theo."
+  }
+}

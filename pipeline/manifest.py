@@ -23,6 +23,8 @@ MANIFEST_FIELDS = (
     "physical_rows",
     "sha256",
     "ingested_at_utc",
+    "source_last_modified_utc",
+    "metadata_collected_at_utc",
     "raw_retained",
     "metadata_origin",
 )
@@ -154,7 +156,12 @@ def load_or_build_manifest(project_root: Path) -> list[dict[str, str]]:
             "physical_rows": (source_row or {}).get("physical_rows", "") or master["file_rows_total"],
             "sha256": (source_row or {}).get("sha256", "") if has_observed_metadata else "",
             "ingested_at_utc": (source_row or {}).get("ingested_at_utc", "") if has_observed_metadata else "",
+            "source_last_modified_utc": (source_row or {}).get("source_last_modified_utc", "") if has_observed_metadata else "",
+            "metadata_collected_at_utc": (source_row or {}).get("metadata_collected_at_utc", "") if has_observed_metadata else "",
             "raw_retained": (source_row or {}).get("raw_retained", "false") or "false",
-            "metadata_origin": "notebook_ingestion_manifest" if has_observed_metadata else "legacy_master_derived",
+            "metadata_origin": (
+                source_row.get("metadata_origin", "notebook_ingestion_manifest")
+                if has_observed_metadata else "legacy_master_derived"
+            ),
         })
     return result

@@ -1,0 +1,195 @@
+{
+  "application_id": "app-20261130011353-0006",
+  "application_name": "nyc-tlc-two-worker-shuffle-demo",
+  "source_uri": "s3a://nyc-taxi/two-months/",
+  "source_rows_with_pickup_zone": 14745987,
+  "aggregated_zone_count": 263,
+  "event_log": "evidence/spark_cluster/eventlogs/app-20261130011353-0006",
+  "worker_count_seen_in_task_events": 2,
+  "workers": {
+    "172.18.0.5": {
+      "tasks": 60,
+      "input_bytes": 160309378,
+      "shuffle_remote_read_bytes": 37620690,
+      "shuffle_local_read_bytes": 39126522,
+      "shuffle_write_bytes": 78014735
+    },
+    "172.18.0.4": {
+      "tasks": 33,
+      "input_bytes": 147654255,
+      "shuffle_remote_read_bytes": 38963380,
+      "shuffle_local_read_bytes": 37471378,
+      "shuffle_write_bytes": 75016752
+    }
+  },
+  "totals": {
+    "tasks": 93,
+    "input_bytes": 307963633,
+    "shuffle_remote_read_bytes": 76584070,
+    "shuffle_local_read_bytes": 76597900,
+    "shuffle_write_bytes": 153031487
+  },
+  "nontrivial_cross_worker_shuffle": true,
+  "stage_executor_metrics": [
+    {
+      "stage_id": 0,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 1,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 1,
+      "executor_id": "0",
+      "host": "172.18.0.4",
+      "tasks": 7,
+      "input_bytes": 26228767,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 1,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 6,
+      "input_bytes": 28321027,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 2,
+      "executor_id": "0",
+      "host": "172.18.0.4",
+      "tasks": 7,
+      "input_bytes": 60712675,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 395
+    },
+    {
+      "stage_id": 2,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 6,
+      "input_bytes": 65985756,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 339
+    },
+    {
+      "stage_id": 4,
+      "executor_id": "0",
+      "host": "172.18.0.4",
+      "tasks": 1,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 339,
+      "shuffle_local_read_bytes": 395,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 5,
+      "executor_id": "0",
+      "host": "172.18.0.4",
+      "tasks": 10,
+      "input_bytes": 60712813,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 74941041
+    },
+    {
+      "stage_id": 5,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 3,
+      "input_bytes": 65985618,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 77930307
+    },
+    {
+      "stage_id": 7,
+      "executor_id": "0",
+      "host": "172.18.0.4",
+      "tasks": 8,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 38963041,
+      "shuffle_local_read_bytes": 37470983,
+      "shuffle_write_bytes": 75316
+    },
+    {
+      "stage_id": 7,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 8,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 37470058,
+      "shuffle_local_read_bytes": 38967266,
+      "shuffle_write_bytes": 75167
+    },
+    {
+      "stage_id": 10,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 1,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 75316,
+      "shuffle_local_read_bytes": 75167,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 13,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 1,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 75316,
+      "shuffle_local_read_bytes": 75167,
+      "shuffle_write_bytes": 7978
+    },
+    {
+      "stage_id": 17,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 16,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 7978,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 21,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 16,
+      "input_bytes": 15939,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 944
+    },
+    {
+      "stage_id": 26,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 1,
+      "input_bytes": 0,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 944,
+      "shuffle_write_bytes": 0
+    },
+    {
+      "stage_id": 30,
+      "executor_id": "1",
+      "host": "172.18.0.5",
+      "tasks": 1,
+      "input_bytes": 1038,
+      "shuffle_remote_read_bytes": 0,
+      "shuffle_local_read_bytes": 0,
+      "shuffle_write_bytes": 0
+    }
+  ]
+}

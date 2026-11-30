@@ -1,0 +1,43 @@
+{
+  "evaluation_scope": "36-month holdout, 2023-10 through 2026-09",
+  "rolling_method": "Forecast each month from observed revenue_per_trip in month t-12, then move one month forward after actual is available.",
+  "calibration_months": 24,
+  "rolling_total_revenue_p95_ape_pct": 19.637473967583865,
+  "rolling_flagged_months_after_calibration": [
+    "2026-01",
+    "2026-09"
+  ],
+  "rolling_usd_per_trip_metrics": {
+    "RMSE": 2.198530275290078,
+    "MAE": 1.295962229731576,
+    "MAPE_pct": 4.337986737734198
+  },
+  "frozen_usd_per_trip_metrics": {
+    "RMSE": 3.2955108854848194,
+    "MAE": 2.1563460418777782,
+    "MAPE_pct": 7.277106589847503
+  },
+  "rolling_total_revenue_MAPE_pct": 9.719992706115793,
+  "frozen_total_revenue_MAPE_pct": 12.42432294297755,
+  "focus_months": {
+    "2025-10": {
+      "frozen_total_ape_pct": 26.24193791132165,
+      "rolling_total_ape_pct": 3.617033057976732,
+      "rolling_p95_pct": 19.637473967583865,
+      "rolling_status": "within_threshold"
+    },
+    "2025-11": {
+      "frozen_total_ape_pct": 25.154863529417838,
+      "rolling_total_ape_pct": 4.420989739627233,
+      "rolling_p95_pct": 19.637473967583865,
+      "rolling_status": "within_threshold"
+    },
+    "2025-12": {
+      "frozen_total_ape_pct": 30.740383655385962,
+      "rolling_total_ape_pct": 18.051615699230002,
+      "rolling_p95_pct": 19.637473967583865,
+      "rolling_status": "within_threshold"
+    }
+  },
+  "interpretation": "Walk-forward results use actual t-12 for each step and cannot replace a fixed-origin 36-month forecast when future actuals are unknown."
+}

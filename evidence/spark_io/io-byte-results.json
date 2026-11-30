@@ -1,0 +1,168 @@
+{
+  "source": "NYC TLC yellow_tripdata_2019-01.parquet streamed to local MinIO",
+  "source_size_bytes": 110439634,
+  "source_columns": 19,
+  "cluster": "Spark 3.5.7 standalone: 1 master, 2 workers, 1 executor core per worker",
+  "metric_definition": "Sum of SparkListenerTaskEnd Task Metrics.Input Metrics.Bytes Read from actual event logs.",
+  "cases_completed": 4,
+  "cases": [
+    {
+      "case": "all-columns-no-pushdown",
+      "application_id": "app-20261129202916-0001",
+      "source_bytes": 110439634,
+      "source_columns": 19,
+      "selected_columns": 19,
+      "filter_pushdown_enabled": false,
+      "filter": "none",
+      "range_predicates_pushed": false,
+      "rows_returned": 7696617,
+      "input_bytes_read": 110437473,
+      "shuffle_read_bytes": 0,
+      "shuffle_write_bytes": 0,
+      "task_end_events": 3,
+      "executors": {
+        "1": {
+          "host": "172.18.0.5",
+          "task_end_events": 2,
+          "input_bytes_read": 110437473,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        },
+        "0": {
+          "host": "172.18.0.4",
+          "task_end_events": 1,
+          "input_bytes_read": 0,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        }
+      },
+      "physical_plan": "evidence/spark_io/plan_all-columns-no-pushdown.txt"
+    },
+    {
+      "case": "nine-columns-day-pushdown",
+      "application_id": "app-20261130010327-0004",
+      "source_bytes": 110439634,
+      "source_columns": 19,
+      "selected_columns": 9,
+      "filter_pushdown_enabled": true,
+      "filter": "day",
+      "range_predicates_pushed": true,
+      "rows_returned": 267370,
+      "input_bytes_read": 100209589,
+      "shuffle_read_bytes": 0,
+      "shuffle_write_bytes": 0,
+      "task_end_events": 8,
+      "executors": {
+        "0": {
+          "host": "172.18.0.4",
+          "task_end_events": 4,
+          "input_bytes_read": 100209589,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        },
+        "1": {
+          "host": "172.18.0.5",
+          "task_end_events": 4,
+          "input_bytes_read": 0,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        }
+      },
+      "physical_plan": "evidence/spark_io/plan_nine-columns-day-pushdown.txt"
+    },
+    {
+      "case": "nine-columns-month-pushdown",
+      "application_id": "app-20261130010207-0003",
+      "source_bytes": 110439634,
+      "source_columns": 19,
+      "selected_columns": 9,
+      "filter_pushdown_enabled": true,
+      "filter": "month",
+      "range_predicates_pushed": true,
+      "rows_returned": 7696080,
+      "input_bytes_read": 100209589,
+      "shuffle_read_bytes": 0,
+      "shuffle_write_bytes": 0,
+      "task_end_events": 8,
+      "executors": {
+        "0": {
+          "host": "172.18.0.4",
+          "task_end_events": 4,
+          "input_bytes_read": 100209589,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        },
+        "1": {
+          "host": "172.18.0.5",
+          "task_end_events": 4,
+          "input_bytes_read": 0,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        }
+      },
+      "physical_plan": "evidence/spark_io/plan_nine-columns-month-pushdown.txt"
+    },
+    {
+      "case": "nine-columns-no-pushdown",
+      "application_id": "app-20261129203038-0002",
+      "source_bytes": 110439634,
+      "source_columns": 19,
+      "selected_columns": 9,
+      "filter_pushdown_enabled": false,
+      "filter": "none",
+      "range_predicates_pushed": false,
+      "rows_returned": 7696617,
+      "input_bytes_read": 100209589,
+      "shuffle_read_bytes": 0,
+      "shuffle_write_bytes": 0,
+      "task_end_events": 3,
+      "executors": {
+        "1": {
+          "host": "172.18.0.5",
+          "task_end_events": 2,
+          "input_bytes_read": 100209589,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        },
+        "0": {
+          "host": "172.18.0.4",
+          "task_end_events": 1,
+          "input_bytes_read": 0,
+          "shuffle_read_bytes": 0,
+          "shuffle_write_bytes": 0
+        }
+      },
+      "physical_plan": "evidence/spark_io/plan_nine-columns-no-pushdown.txt"
+    }
+  ],
+  "projection_comparison": {
+    "baseline_case": "all-columns-no-pushdown",
+    "compared_case": "nine-columns-no-pushdown",
+    "bytes_difference": 10227884,
+    "bytes_difference_pct_of_baseline": 9.26124414309987,
+    "meaning": "Input Metrics.Bytes Read difference for a 19-column vs 9-column projection; filter pushdown disabled in both."
+  },
+  "predicate_pushdown_comparison": {
+    "nine-columns-month-pushdown": {
+      "baseline_case": "nine-columns-no-pushdown",
+      "range_predicates_pushed": true,
+      "baseline_input_bytes": 100209589,
+      "filtered_input_bytes": 100209589,
+      "bytes_saved": 0,
+      "bytes_saved_pct": 0.0,
+      "baseline_rows": 7696617,
+      "filtered_rows": 7696080
+    },
+    "nine-columns-day-pushdown": {
+      "baseline_case": "nine-columns-no-pushdown",
+      "range_predicates_pushed": true,
+      "baseline_input_bytes": 100209589,
+      "filtered_input_bytes": 100209589,
+      "bytes_saved": 0,
+      "bytes_saved_pct": 0.0,
+      "baseline_rows": 7696617,
+      "filtered_rows": 267370
+    }
+  },
+  "scope_note": "All four configurations completed on the same 2019-01 Parquet object. Month and day range filters appear in PushedFilters, but Spark Input Metrics show no additional byte reduction versus the unfiltered 9-column scan in this sample. This result is specific to this file and setup."
+}

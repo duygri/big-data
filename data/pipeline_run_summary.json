@@ -1,0 +1,27 @@
+{
+  "manifest_rows": 129,
+  "master_rows": 129,
+  "backtest_rows": 36,
+  "forecast_rows": 36,
+  "threshold_pct": 23.083939976483126,
+  "flagged_months": [
+    "2025-10",
+    "2025-11",
+    "2025-12"
+  ],
+  "dashboard_path": "D:\\bigdata\\publish_repo\\dashboard\\index.html",
+  "output_paths": [
+    "D:\\bigdata\\publish_repo\\dashboard\\index.html",
+    "D:\\bigdata\\publish_repo\\data\\bronze\\source_manifest.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\analytics\\annual-card-tip-rate.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\analytics\\hourly-weekday-weekend.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\analytics\\top-10-pickup-zones.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\decision\\monthly_review_queue.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\models\\backtest-metrics.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\models\\backtest-thuc-te-du-bao-36-thang.csv",
+    "D:\\bigdata\\publish_repo\\data\\gold\\models\\forecast-36-months.csv",
+    "D:\\bigdata\\publish_repo\\data\\pipeline_run_summary.json",
+    "D:\\bigdata\\publish_repo\\data\\run_manifest.json",
+    "D:\\bigdata\\publish_repo\\data\\silver\\monthly_master.csv"
+  ]
+}

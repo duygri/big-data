@@ -10,7 +10,7 @@ Tài liệu này đối chiếu triển khai NYC Yellow Taxi với slide học p
 *   **Quy trình trình bày:** đủ bảy giai đoạn `Sources → Ingestion → Storage → Processing → Analytics → Presentation → Decision/Action`; phạm vi thực thi từng bước được ghi trong TASKS và sơ đồ ở Mục 4.
 *   **Nguồn dữ liệu:** Dữ liệu hành trình taxi vàng chính thức từ Ủy ban Taxi và Xe công nghệ New York ([NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)).
 *   **Phạm vi thời gian:** 129 tháng liên tục từ **tháng 01/2016 đến tháng 09/2026**.
-*   **Quy mô đã đo:** **689,093,408 dòng vật lý** và **683,841,585 chuyến hợp lệ** sau lọc Tầng A. Dung lượng Parquet nén và mức RAM cần thiết **chưa đo**.
+*   **Quy mô đã đo:** **689,093,408 dòng vật lý** và **683,841,585 chuyến hợp lệ** sau lọc Tầng A. Manifest được stream lại từ 129 URL TLC vào ngày 2026-11-30 ghi nhận tổng **10,342,525,667 byte** cùng SHA-256 và thời điểm quan sát; đây là snapshot nguồn hiện tại, không chứng minh byte dữ liệu trùng với lần ETL lịch sử. Mức RAM đỉnh chưa đo.
 *   **Môi trường thực thi & Ràng buộc phần cứng:**
     *   *Google Colab:* Phiên chẩn đoán ngày 2026-11-14 hiển thị 12.67 GB RAM và 107.72 GB dung lượng đĩa; tài nguyên được cấp theo runtime.
     *   *Google Drive:* Lưu trữ bền vững (Persistent Storage), giới hạn 15 GB miễn phí.
@@ -22,26 +22,26 @@ Tài liệu này đối chiếu triển khai NYC Yellow Taxi với slide học p
 Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng dạy trong học phần:
 
 ### 2.1. Chương 1: Giới thiệu Dữ liệu lớn & Mô hình 5V
-*   **Volume:** Dữ liệu gồm 689,093,408 dòng vật lý và 683,841,585 chuyến hợp lệ. Phiên Spark được kiểm chứng chạy `local[*]` trên một node Colab; đây không phải cụm phân tán thật.
+*   **Volume:** Dữ liệu gồm 689,093,408 dòng vật lý và 683,841,585 chuyến hợp lệ. ETL toàn kỳ chạy `local[*]` trên một node Colab. Job mẫu bổ sung chạy hai worker container trên cùng host vật lý để kiểm tra shuffle, không phải thử nghiệm nhiều host.
 *   **Velocity:** NYC TLC công bố dữ liệu chuyến đi; dự án tải và xử lý theo lô (batch) từng tháng.
 *   **Variety (Schema Drift):** Sự biến đổi schema qua 10 năm: schema và cách ghi nhận vị trí thay đổi theo thời gian; tệp TLC `2016-01` đã kiểm chứng có `PULocationID`; kiểu dữ liệu cột biến thiên (`passenger_count` từ double sang int); xuất hiện nhiều loại phụ phí mới. Áp dụng nguyên lý *Schema-on-Read*.
 *   **Veracity:** Dữ liệu có bản ghi dị biệt; pipeline áp dụng các quy tắc lọc Tầng A và Tầng B đã định nghĩa, đồng thời ghi nhận kết quả kiểm định chất lượng thực tế.
 *   **Value:** Cung cấp hiểu biết sâu sắc về sự dịch chuyển thị trường sau COVID-19, tác động của phí tắc nghẽn Manhattan 2025 và dự báo kinh tế lượng 3 năm tới.
 
 ### 2.2. Chương 2: Tính toán Song song & Phân tán (Parallel & Distributed Computing)
-*   **Scale-out vs Scale-up:** Thực nghiệm này dùng Spark `local[*]` trên một node Colab, không phải scale-out trên cụm. Xử lý file từng tháng và checkpoint giúp giới hạn phạm vi mỗi lượt; mức RAM đỉnh chưa được đo.
+*   **Scale-out vs Scale-up:** ETL 129 tháng dùng Spark `local[*]` trên một node Colab. Thử nghiệm Docker hai worker container ghi nhận shuffle từ worker khác, nhưng cùng một host vật lý nên chưa đo scale-out nhiều máy. Xử lý file từng tháng và checkpoint giới hạn phạm vi mỗi lượt; mức RAM đỉnh chưa được đo.
 *   **Khả năng chịu lỗi (Fault Tolerance) & Checkpointing:** Khắc phục rủi ro runtime Colab bằng checkpoint ứng dụng JSON theo tháng trên Google Drive. Đây là tệp ứng dụng để tiếp tục ETL, khác `DataFrame/RDD.checkpoint()` của Spark; không cắt lineage Spark.
 
 ### 2.3. Chương 4: Hệ thống Lưu trữ (Storage Systems & Columnar Storage)
-*   **Định dạng Columnar Parquet:** Parquet tổ chức dữ liệu theo cột; pipeline chỉ chọn 9 trường canonical. Mức tiết kiệm I/O và codec nén của các file trong lần chạy này chưa được đo/xác nhận.
-    *   *Predicate Pushdown:* Spark 4.0.5 `explain(mode="formatted")` trên file `2019-01` hiển thị `PushedFilters: [IsNotNull, GreaterThanOrEqual, LessThan]` cho cả cách lọc hiện tại và ứng viên lọc cột timestamp nguồn trước cast. Physical plan được lưu tại [spark_month_filter_explain_2019_01.txt](artifacts/spark_month_filter_explain_2019_01.txt). Đây là bằng chứng kế hoạch; chưa đo số Row Group hay lượng I/O thực tế.
+*   **Định dạng Columnar Parquet:** Benchmark Spark 3.5.7 trên tệp thật `2019-01` (19 cột, 7,696,617 dòng) đã hoàn tất 4/4 cấu hình. Đọc đủ 19 cột ghi **110,437,473 byte**; projection 9 cột ghi **100,209,589 byte**, giảm **10,227,884 byte (9.26%)**. Lọc tháng và ngày đều xuất hiện trong `PushedFilters`, nhưng Spark Input Metrics không giảm thêm byte trên mẫu này. Kết quả áp dụng cho tệp và cấu hình đã đo, không khẳng định mức tiết kiệm chung cho TLC.
+    *   *Predicate Pushdown:* Spark 4.0.5 `explain(mode="formatted")` trên file `2019-01` hiển thị `PushedFilters: [IsNotNull, GreaterThanOrEqual, LessThan]` cho cả cách lọc hiện tại và ứng viên lọc cột timestamp nguồn trước cast. Physical plan được lưu tại [spark_month_filter_explain_2019_01.txt](artifacts/spark_month_filter_explain_2019_01.txt). Đây là bằng chứng kế hoạch; chưa đo mức giảm byte do lọc hay số Row Group bị bỏ qua.
 *   **Phân tầng lưu trữ (Storage Tiering):** Tải file thô về SSD tạm Colab (`/content/data_raw/`), tính toán xong xóa ngay (`os.remove()`), chỉ đẩy checkpoint tóm tắt lên Google Drive để không bao giờ vượt quá hạn mức 15GB Drive miễn phí.
 
 ### 2.4. Chương 5: Apache Spark & Data Analytics
 *   **Kiến trúc Động cơ:** Driver và Executor; phân tách công việc theo `Job -> Stage -> Task`.
 *   **Tối ưu hóa Dependency & Shuffle:**
     *   *Narrow Dependency:* `filter()` và `select()` được nối trong cùng pipeline khi phù hợp với kế hoạch thực thi.
-    *   *Broadcast Hash Join (BHJ):* Trong ETL từng tháng, Spark `groupBy(pulocationid)` ghi zone counts vào checkpoint và có thể shuffle. Mã cuối cộng các checkpoint qua nhiều tháng bằng Python `Counter` (không phải Spark `groupBy`), tạo DataFrame khoảng 265 ID, broadcast-join với lookup khoảng 265 dòng rồi `orderBy().limit(10)`. Join không phải trên 10 dòng.
+    *   *Broadcast Hash Join (BHJ):* Trong ETL từng tháng, Spark `groupBy(pulocationid)` tạo zone counts trước khi ghi checkpoint. Khi lập Top 10, mã Python cộng các checkpoint bằng `Counter`, tạo DataFrame khoảng 265 ID, rồi Spark broadcast-join với lookup khoảng 265 dòng và mới `orderBy().limit(10)`. Vì vậy phép cộng nhiều tháng không phải Spark `groupBy`; join cũng không phải trên 10 dòng.
 *   **Cache:** `df.cache()` giúp tái sử dụng DataFrame cho Tầng A và B; Spark 4 mặc định dùng `MEMORY_AND_DISK_DESER` (DDL_5 slide 30), sau đó gọi `df.unpersist()`.
 *   **Múi giờ Session UTC:** Cố định `spark.sql.session.timeZone = "UTC"` để giữ nguyên giờ địa phương New York ghi trong Parquet, không bị lệch giờ cao điểm do múi giờ local của máy chủ Colab.
 
@@ -71,7 +71,7 @@ Dự án bám sát chặt chẽ các nền tảng lý thuyết được giảng 
 *   Bộ 4 ảnh minh chứng Spark UI và đoạn trích Execution Plan (`df.explain()`).
 
 ### Tiêu chí 5: Công nghệ & Vai trò
-*   **PySpark:** Spark chạy `local[*]` trên một node Colab; thực hiện đọc Parquet, lọc, cache và broadcast join trong môi trường đơn node.
+*   **PySpark:** ETL 129 tháng chạy `local[*]` trên một node Colab để đọc Parquet, lọc, cache và broadcast join. Job Docker hai worker là minh chứng shuffle bổ sung trên cùng máy vật lý, không thay thế lần ETL này.
 *   **DuckDB:** Động cơ độc lập chạy kịch bản đối chiếu logic (Cross-Validation) trên 3 tháng đại diện.
 *   **Statsmodels (SARIMAX, ETSModel):** Huấn luyện mô hình hồi quy kinh tế lượng và trích xuất khoảng tin cậy CI 95%.
 *   **Prophet (Meta):** Dự báo phi tuyến với các điểm đổi chiều xu hướng (changepoints) thời kỳ COVID-19.
@@ -99,7 +99,7 @@ flowchart LR
     end
     subgraph S2["2. Ingestion"]
         ING["Tải tháng trên Colab"]
-        MAN["Manifest nguồn<br/>Metadata lịch sử chưa có để trống"]
+        MAN["Manifest nguồn 129 tháng<br/>Metadata stream lại; thời điểm ETL gốc để trống"]
     end
     subgraph S3["3. Storage"]
         RAW["Raw Parquet trên SSD tạm"]
@@ -118,12 +118,15 @@ flowchart LR
         M["Backtest 36 tháng + forecast 36 tháng"]
     end
     subgraph S6["6. Presentation"]
-        DASH["Dashboard HTML tự chứa, offline"]
+        DASH["HTML offline + Power BI Desktop PBIX"]
         REPORT["DOCX/PDF, biểu đồ, Spark UI evidence"]
     end
     subgraph S7["7. Decision/Action"]
         P95["P95: 24 tháng hiệu chỉnh → 12 tháng holdout"]
-        Q["Review queue cho người phụ trách"]
+        Q["Review queue với actual, forecast, ngưỡng"]
+        API["FastAPI loopback: reviews, preview, dispatch"]
+        CHANNEL["Webhook / Email SMTP / Telegram<br/>Tắt mặc định"]
+        HUMAN["Người phụ trách kiểm tra<br/>và quyết định hành động"]
     end
     TLC --> ING --> RAW --> SP --> FIL --> AGG --> CHECK
     ING --> MAN --> BR
@@ -135,6 +138,8 @@ flowchart LR
     M --> GOLD
     GOLD --> DASH
     M --> P95 --> Q --> GOLD
+    Q --> API -->|bật rõ ràng + API key| CHANNEL
+    Q --> HUMAN
     GOLD --> REPORT
 ```
 
@@ -162,7 +167,7 @@ flowchart LR
 | **ADR-12** | Đếm dòng bằng footer | Tránh quét Parquet lần hai | Dùng `pq.ParquetFile(...).metadata.num_rows`. |
 | **ADR-13** | Hiệu chỉnh ngưỡng P95 | Cần giữ holdout độc lập | P95 APE trên 24 tháng đầu; áp dụng cho 12 tháng cuối; forecast chưa có actual ở trạng thái chờ. |
 | **ADR-14** | CLI chạy downstream | ETL 129 tháng đã có kết quả | CLI đọc CSV, không tải Parquet, chạy Spark hoặc huấn luyện lại. |
-| **ADR-15** | Metadata lịch sử trung thực | Checkpoint cũ không có hash/time | Để trống trường chưa quan sát; chỉ ghi cho lần nạp mới. |
+| **ADR-15** | Metadata lịch sử trung thực | Checkpoint cũ không ghi hash/time | Có thể quan sát lại URL TLC và ghi thời điểm thu thập; không backdate thành metadata của lần ETL. `ingested_at_utc` gốc để trống. |
 
 ---
 
@@ -172,8 +177,8 @@ flowchart LR
 
 - ETL 129 tháng, analytics, backtest và forecast toàn kỳ được ghi trong runtime ngày 2026-11-13. Phiên preflight Colab ngày 2026-11-14 xác nhận Spark 4.0.5, Spark UI qua Ngrok và chạy một tháng mẫu.
 - Task 6.1 và 6.2 hoàn tất ngày 2026-11-14: bốn ảnh Spark UI được lưu trong `evidence/`, chèn vào phụ lục C; báo cáo hiện hành ở repo có liên kết trong README.
-- Các task bổ sung 1.5, 1.6, 2.6, 6.3 và 7.1 có mã/đầu ra downstream trong repo. Task 3.4 còn mở để backfill zone counts 01–06/2016.
-- Danh mục chính thức có **26 task: 25 hoàn thành, 1 còn mở**. Bảng owner, phụ thuộc, DoD và trạng thái đầy đủ tại [TASKS.md](TASKS.md); không nhân đôi bảng dễ lệch.
+- Các task bổ sung 1.5, 1.6, 2.6, 6.3, 7.1 và 7.2 có mã/đầu ra downstream trong repo. Task 3.4 còn mở để backfill zone counts 01–06/2016.
+- Danh mục có **27 task: 26 hoàn thành, 1 đang mở** (backfill Top zone). Bốn ca I/O và demo shuffle hai worker là thực nghiệm bổ sung, không làm thay đổi kết quả ETL 129 tháng. Bảng owner, phụ thuộc, DoD và trạng thái đầy đủ tại [TASKS.md](TASKS.md); không nhân đôi bảng dễ lệch.
 - Scope Top 10 hiện tại là 2016-07–2026-09 do cutoff bước tổng hợp. Tệp `2016-01` có pickup IDs nhưng chưa có output backfill cho đủ sáu tháng đầu.
 
 ### 6.2. Quy trình đã có trong repo
@@ -181,11 +186,19 @@ flowchart LR
 | Giai đoạn | Artifact/thành quả |
 |---|---|
 | Sources | TLC Yellow Taxi Parquet và Taxi Zone Lookup |
-| Ingestion | Downloader theo tháng, manifest; metadata lịch sử chưa thu thập để trống |
+| Ingestion | Downloader theo tháng; metadata snapshot của 129 URL TLC có SHA-256/dung lượng/thời điểm quan sát; thời điểm ETL gốc vẫn để trống |
 | Storage | Checkpoint/master Drive; Bronze manifest-only; Silver/Gold từ CSV |
 | Processing | Spark `local[*]` một máy, schema, lọc, aggregation và sanity check |
 | Analytics | Analytics hành vi, backtest 36 tháng và forecast 36 tháng |
-| Presentation | 7 biểu đồ dữ liệu thật, báo cáo hiện hành, dashboard HTML offline |
-| Decision/Action | P95, review queue có người phụ trách; không tự động hành động |
+| Presentation | Dashboard HTML offline; Power BI Desktop `.pbix`; Hình 7.7–7.10 trong báo cáo; chưa có Power BI Service |
+| Decision/Action | P95 queue, FastAPI preview/dispatch tùy chọn; người phụ trách quyết định hành động |
 
 **Khoảng trống hiện tại:** Top 10 chưa bao gồm sáu tháng đầu 2016; không thay biểu đồ/phần trăm cho đến khi Task 3.4 tạo và đối soát dữ liệu mới.
+
+### 6.3. Bổ sung kiểm chứng ngày 30/11/2026
+
+- **Manifest:** đủ 129/129 URL có kích thước và SHA-256 của snapshot nguồn quan sát ngày 2026-11-30; `ingested_at_utc` lịch sử vẫn để trống vì không thể suy ra từ checkpoint.
+- **Dự báo:** Rolling Seasonal Naive one-step walk-forward có MAPE 4.34% cho USD/chuyến và 9.72% cho tổng doanh thu suy ra. Kết quả này là đánh giá bổ sung, không thay forecast open-loop cố định 36 tháng.
+- **Parquet I/O:** đủ 4/4 ca. Projection 9 cột giảm 9,26% Input Metrics so với đọc đủ 19 cột; các bộ lọc tháng/ngày được push xuống nhưng không giảm thêm byte trên tệp 2019-01. Ở từng ca scan, byte đọc được ghi nhận trên một executor.
+- **Cụm Spark/MinIO:** job mẫu 2019-01 và 2019-02 chạy qua một master và hai worker container. Event log có 93 task events, 153.031.487 byte shuffle ghi và 76.584.070 byte remote shuffle read. Hai worker là container trên cùng máy, không phải hai host vật lý; ETL 129 tháng không chạy lại trên cụm này.
+- **Bản báo cáo:** DOCX có Bảng 5.1, Bảng 5.2 và Hình 5.7 từ log/thực nghiệm. PDF được xuất từ Word sau khi cập nhật TOC; đã raster hóa và rà đủ 46 trang, bảng mới không còn bị tách tiêu đề khỏi dữ liệu.

@@ -14,8 +14,8 @@
 | **1.2** | Cấu hình SparkSession & Ngrok Spark UI | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-14 | Đã thêm `NGROK_AUTH_TOKEN` vào Colab Secrets; Spark 4.0.5 và Spark UI qua Ngrok mở được trong phiên preflight một tháng |
 | **1.3** | Idempotent Downloader & Tải Zone Lookup | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-13 | Tải dữ liệu TLC và zone lookup; checkpoint dùng để bỏ qua tháng đã xử lý |
 | **1.4** | Benchmark Pipeline 2 Tháng & Cross-Validation Logic | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-13 | Đối chiếu DuckDB 3 tháng; benchmark 2016-03 và 2019-01 |
-| **1.5** | Manifest nguồn và metadata lần nạp mới | Thành viên 1 | ✅ Đã hoàn thành | — | Manifest 129 tháng; hash/thời điểm cũ để trống khi không quan sát được |
-| **1.6** | Bundle CLI Colab | Thành viên 5 | ✅ Đã hoàn thành | — | Runner dùng artifact CSV hiện có, không chạy lại Spark |
+| **1.5** | Manifest nguồn và metadata quan sát được | Thành viên 1 | ✅ Đã hoàn thành | 2026-11-30 | Stream lại 129 URL TLC để ghi size, SHA-256, Last-Modified và thời điểm kiểm tra; không điền `ingested_at_utc` gốc |
+| **1.6** | Bundle CLI Colab | Thành viên 5 | ✅ Đã hoàn thành | — | `build_colab_bundle.py` tạo bundle từ artifact CSV hiện có; runner không chạy lại Spark |
 | **2.1** | Schema Normalizer (9 Cột chuẩn) | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | Schema 2016-01 và 2024-01 khớp |
 | **2.2** | Pushdown Range Filter & Lọc 2 Tầng | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | Preflight/sanity đạt; explain tháng 2019-01 xác nhận PushedFilters trong cả hai thứ tự lọc |
 | **2.3** | Single-Pass Cache, Aggregator & Unpersist | Thành viên 2 | ✅ Đã hoàn thành | 2026-11-13 | Checkpoint JSON theo tháng trên Drive |
@@ -36,6 +36,7 @@
 | **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Báo cáo hiện hành; đối chiếu runtime summary 2026-11-13 |
 | **6.3** | Dashboard HTML tự chứa, dùng offline | Thành viên 5 | ✅ Đã hoàn thành | — | `dashboard/index.html` được dựng từ CSV Gold, không phụ thuộc CDN |
 | **7.1** | P95 và hàng đợi rà soát có người quyết định | Thành viên 5 | ✅ Đã hoàn thành | — | P95 hiệu chỉnh 24 tháng, áp dụng cho 12 tháng holdout; không tự động hành động |
+| **7.2** | FastAPI, preview và adapter thông báo có kiểm soát | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-30 | Health 200; queue có 3 tháng rà soát; thử gửi tháng 2025-10 qua Webhook.site, nhận 1 POST và API trả sent; Email/Telegram chưa thử |
 
 *(Chú thích trạng thái: ⏳ Chưa chạy | 🔄 Đang thực hiện | ✅ Đã hoàn thành | ⚠️ Gặp lỗi / Cần xử lý)*
 
@@ -120,6 +121,11 @@
 * **Bối cảnh:** Các checkpoint cũ chưa lưu SHA-256 và thời điểm quan sát từng file nguồn.
 * **Quyết định:** Giữ các trường lịch sử không quan sát được để trống; chỉ ghi metadata cho lần nạp mới khi thực sự có bằng chứng.
 * **Hệ quả:** Manifest phân biệt được dữ liệu có nguồn gốc kiểm chứng với phần metadata chưa từng được thu thập.
+
+### ADR-16: Cung cấp API thông báo có kiểm soát cho Decision/Action
+* **Bối cảnh:** Slide gợi ý Python Rule Engine, FastAPI, Webhook và Email/Telegram API; queue P95 hiện hữu mới dừng ở CSV.
+* **Quyết định:** Giữ nguyên luật P95 trong Python, thêm FastAPI loopback cho queue/preview/dispatch và adapter Webhook, SMTP, Telegram. Dispatch mặc định tắt, cần API key và chỉ nhận tháng holdout có actual ở trạng thái `review_required`; SQLite giữ idempotency.
+* **Hệ quả:** Endpoint Webhook.site miễn phí nhận một POST thử cho tháng 2025-10; API trả `sent`. Bằng chứng đã lưu tại `evidence/decision_webhook_delivery_2025_10.json`. Đây là phép thử endpoint tạm, không thay cho kiểm chứng receiver production; Email và Telegram chưa thử. Dispatch vẫn mặc định tắt.
 
 ---
 
@@ -284,7 +290,21 @@ README liên kết bản hiện hành `Bao_cao_NYC_Yellow_Taxi_Pipeline_Analytic
 - Top 10 pickup zone: 202,700,586 chuyến, 35.35806% trong mẫu số 573,279,741 chuyến có zone hợp lệ.
 - Hourly: đỉnh ngày thường 18:00 = 11,321.54 chuyến/ngày; đỉnh cuối tuần 18:00 = 9,395.26.
 - Forecast: CI n_trips từ 3.64–4.92 triệu ở 2026-10 tới 1.54–6.97 triệu ở 2029-09; width cuối kỳ 5.43 triệu. Đây là kịch bản có bất định cao.
-- Benchmark đạt 272,318 dòng/giây trên hai tệp mẫu 2016-03 và 2019-01. Không ngoại suy thời gian cho 129 tháng; chưa đo byte I/O hoặc lợi ích pushdown bằng thử nghiệm bật/tắt cùng tệp.
+- Throughput 272,318 dòng/giây trên hai tệp 2016-03 và 2019-01 vẫn chỉ là benchmark mẫu, không ngoại suy cho 129 tháng. Bốn cấu hình trên tệp thật 2019-01 đã hoàn tất: projection 9 cột ghi 100,209,589 byte, thấp hơn đọc đủ 19 cột 10,227,884 byte (9.26%). Bộ lọc tháng và ngày đều có range predicate trong `PushedFilters`, nhưng không giảm thêm byte theo Spark Input Metrics trên tệp này; mỗi ca scan ghi nhận byte đọc ở một executor.
+- Demo Docker Compose dùng hai tệp TLC thật 2019-01 và 2019-02, một master và hai worker container trên cùng máy vật lý. Event log ghi 14,745,987 chuyến có pickup zone, tổng hợp 263 zone, 93 task events, 153,031,487 byte shuffle ghi và 76,584,070 byte đọc từ worker khác. Đây là kiểm chứng trao đổi shuffle giữa container, không phải phép đo scale-out nhiều máy; ETL 129 tháng vẫn dùng kết quả Colab local[*].
 
 Full ETL/analytics/forecast thuộc phiên Colab 2026-11-13; ảnh Spark UI thuộc preflight một tháng 2026-11-14. CLI bổ sung chỉ dựng các lớp downstream từ CSV hiện có.
+
+## 9. Bổ sung kiểm chứng ngày 30/11/2026
+
+| Hạng mục | Trạng thái | Bằng chứng / giới hạn |
+|---|---|---|
+| Manifest metadata 129 tháng | ✅ Hoàn tất | `artifacts/ingestion_manifest.csv`: 129/129 có size và SHA-256; tổng 10,342,525,667 byte. Raw không lưu; `ingested_at_utc` gốc để trống. |
+| Rolling Seasonal Naive | ✅ Hoàn tất | MAPE USD/chuyến 4.34% so với baseline cố định 7.28%; MAPE tổng tiền suy ra 9.72% so với 12.42%. Đây là one-step walk-forward, không thay dự báo cố định 36 tháng. |
+| Kéo rộng `review_action` trong PBIX | ✅ Tệp đã cập nhật | Thay đổi nằm trong `dashboard/powerbi/NYC_Taxi_Dashboard.pbix`; ảnh Hình 7.10 chưa xuất lại vì Power BI Desktop không có trong app trên máy. |
+| Benchmark byte Parquet 4 cấu hình | ✅ Hoàn tất | Trên cùng tệp 2019-01: projection 9 cột giảm 10.227.884 byte (9,26%); lọc tháng/ngày có PushedFilters nhưng không giảm thêm Input Metrics. |
+| Spark 1 master + 2 workers, MinIO, shuffle | ✅ Hoàn tất mẫu hai tháng | Event log ghi 93 task events, 153.031.487 byte shuffle ghi, 76.584.070 byte remote read. Hai worker chạy trong container trên một máy; không đo scale-out nhiều máy. |
+| Cập nhật DOCX/PDF | ✅ Hoàn tất | DOCX có bảng I/O, bảng shuffle, hình từ event log và TOC đã cập nhật; PDF xuất từ Word, 46 trang đã raster hóa và rà bố cục. |
+
+Docker Desktop disk image đã chuyển sang `D:\DockerDesktopData`; các image và container hiện có được giữ nguyên. Cụm Spark/MinIO đã khởi động lại để chạy benchmark mẫu.
 

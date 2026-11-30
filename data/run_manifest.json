@@ -1,0 +1,13 @@
+{
+  "generated_at_utc": "2026-11-29T20:19:51Z",
+  "execution_environment": "Colab CLI or optional local Python CLI",
+  "source_master": "artifacts/df_master_backtest_source.csv",
+  "master_months": 129,
+  "source_manifest_rows": 129,
+  "source_metadata_origins": {
+    "nyc_tlc_stream_sha256": 129
+  },
+  "raw_parquet_retained_in_project": false,
+  "raw_parquet_note": "Raw TLC Parquet remains a remote source; legacy local outputs do not include it.",
+  "source_catalog_path": "data/bronze/source_manifest.csv"
+}

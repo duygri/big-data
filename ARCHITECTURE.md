@@ -18,7 +18,7 @@ flowchart LR
     end
     subgraph S2["2. Ingestion"]
         GET["Tải theo tháng trong Colab"]
-        MAN["Manifest nguồn: kích thước, SHA-256, thời điểm<br/>Các checkpoint cũ chưa có hash giữ trống"]
+        MAN["Manifest 129 URL: size, SHA-256, Last-Modified và lúc kiểm tra<br/>ingested_at gốc vẫn để trống"]
     end
     subgraph S3["3. Storage"]
         RAW["Raw Parquet trên SSD tạm<br/>Xóa sau khi ETL"]
@@ -37,11 +37,14 @@ flowchart LR
         BT["Backtest 36 tháng và forecast 36 tháng"]
     end
     subgraph S6["6. Presentation"]
-        DASH["Dashboard HTML tự chứa, chạy offline"]
+        DASH["Dashboard HTML offline + Power BI Desktop (.pbix)"]
     end
     subgraph S7["7. Decision / Action"]
         P95["P95 APE: hiệu chỉnh 24 tháng, rà 12 tháng"]
-        QUEUE["Hàng đợi đề xuất để người phụ trách xem<br/>Không tự gửi cảnh báo/hành động"]
+        QUEUE["Hàng đợi P95: tháng cần rà soát"]
+        API["FastAPI loopback<br/>reviews / preview / dispatch"]
+        CHANNELS["Webhook / Email SMTP / Telegram<br/>Tắt mặc định"]
+        HUMAN["Người phụ trách kiểm tra<br/>và quyết định hành động"]
     end
     TLC --> GET
     GET --> RAW
@@ -54,7 +57,9 @@ flowchart LR
     ANA --> GOLD
     BT --> GOLD
     GOLD --> DASH
-    BT --> P95 --> QUEUE
+    BT --> P95 --> QUEUE --> API
+    API -->|dispatch rõ ràng, bật kênh, có API key| CHANNELS
+    QUEUE --> HUMAN
     QUEUE --> GOLD
 ```
 
@@ -216,8 +221,8 @@ sequenceDiagram
 
 ## 7. Presentation và Decision/Action
 
-- **Presentation:** `pipeline/dashboard.py` tạo một tệp HTML tự chứa từ các lớp CSV; các biểu đồ và bảng hoạt động offline. Nguồn dữ liệu là CSV đã kiểm tra, không gọi dịch vụ CDN.
-- **Decision/Action:** `pipeline/decisions.py` tính P95 của APE tổng doanh thu từ 24 tháng đầu kỳ kiểm định (`2023-10`–`2025-09`) rồi áp dụng ngưỡng cho 12 tháng cuối (`2025-10`–`2026-09`). Các tháng vượt ngưỡng được ghi vào `monthly_review_queue.csv` để người phụ trách rà soát. Ba mươi sáu tháng dự báo tương lai chưa có actual nên ở trạng thái chờ; pipeline không tự gửi cảnh báo hoặc thực hiện hành động.
+- **Presentation:** `pipeline/dashboard.py` tạo tệp HTML tự chứa từ các lớp CSV để mở offline. Nhóm cũng lưu dashboard Power BI Desktop tại `dashboard/powerbi/NYC_Taxi_Dashboard.pbix`; Hình 7.7–7.10 minh họa doanh thu năm, zone, forecast và queue P95. PBIX được mở cục bộ, chưa triển khai Power BI Service.
+- **Decision/Action:** `pipeline/decisions.py` tính P95 APE tổng doanh thu từ 24 tháng hiệu chỉnh (`2023-10`–`2025-09`) rồi rà 12 tháng holdout (`2025-10`–`2026-09`). Hàng đợi CSV được cung cấp qua FastAPI local: `GET /reviews`, `POST /notifications/preview` và `POST /notifications/dispatch`. Webhook, Email SMTP và Telegram chỉ hoạt động khi được cấu hình, bật rõ ràng và xác thực bằng API key; mặc định tắt. SQLite ngăn gửi lặp. Ba mươi sáu tháng forecast chưa có actual ở trạng thái chờ; người phụ trách kiểm tra và quyết định, API không tác động hoạt động taxi.
 - **CLI Colab:** `run_full_pipeline.py` chỉ xác thực các CSV hiện có, dựng manifest/lớp Bronze-Silver-Gold, decision queue và dashboard. CLI không tải Parquet, không khởi tạo Spark, không chạy lại ETL và không huấn luyện mô hình.
 
 **Checkpoint ứng dụng và Spark checkpoint là hai khái niệm khác nhau.** `checkpoint_YYYY_MM.json` là tệp ứng dụng lưu kết quả tổng hợp tháng để chạy lại an toàn. Nó không gọi cơ chế `DataFrame/RDD.checkpoint()` của Spark và không cắt lineage Spark.

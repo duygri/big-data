@@ -126,7 +126,8 @@
 
 * **RULE-PRES-01 (Dashboard offline):** `dashboard/index.html` phải tự chứa HTML/CSS/JavaScript và dữ liệu cần hiển thị, không phụ thuộc CDN. Số liệu phải truy về CSV và nêu rõ phạm vi.
 * **RULE-DEC-01 (Hiệu chỉnh P95):** Tính P95 APE tổng doanh thu từ đúng 24 tháng đầu kỳ kiểm định (`2023-10`–`2025-09`); dùng ngưỡng cho 12 tháng cuối (`2025-10`–`2026-09`). Ghi phương pháp; không hiệu chỉnh trên holdout.
-* **RULE-DEC-02 (Có người phụ trách):** Tháng vượt ngưỡng được đưa vào queue kèm actual, forecast, ngưỡng và đề xuất rà soát. Forecast `2026-10`–`2029-09` chưa có actual nên chờ. Không tự gửi cảnh báo, điều khiển hoạt động taxi hoặc gán nguyên nhân cho tháng vượt ngưỡng.
+* **RULE-DEC-02 (Có người phụ trách):** Tháng vượt ngưỡng được đưa vào queue kèm actual, forecast, ngưỡng và đề xuất rà soát. Forecast `2026-10`–`2029-09` chưa có actual nên chờ. Thông báo chỉ là tín hiệu xem xét; người phụ trách quyết định bước tiếp theo. Không tự điều khiển taxi hoặc gán nguyên nhân cho tháng vượt ngưỡng.
+* **RULE-DEC-03 (API và kênh gửi có kiểm soát):** FastAPI chỉ bind `127.0.0.1`. Webhook, Email SMTP và Telegram mặc định tắt; dispatch cần `DECISION_NOTIFICATIONS_ENABLED=true`, API key và kênh đã cấu hình. Chỉ gửi hàng holdout có actual và trạng thái `review_required`; lưu idempotency trong SQLite. Không ghi credential vào log/repo và không gửi forecast chưa có actual.
 
 ## 7. Quy tắc Đạo đức Dữ liệu & Quy trình Quản lý Dự án
 
