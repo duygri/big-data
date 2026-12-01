@@ -36,7 +36,9 @@
 | **6.2** | Soạn thảo Báo cáo Nghiệm thu Chuẩn 7 Mục | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-14 | Báo cáo hiện hành; đối chiếu runtime summary 2026-11-13 |
 | **6.3** | Dashboard HTML tự chứa, dùng offline | Thành viên 5 | ✅ Đã hoàn thành | — | `dashboard/index.html` được dựng từ CSV Gold, không phụ thuộc CDN |
 | **7.1** | P95 và hàng đợi rà soát có người quyết định | Thành viên 5 | ✅ Đã hoàn thành | — | P95 hiệu chỉnh 24 tháng, áp dụng cho 12 tháng holdout; không tự động hành động |
-| **7.2** | FastAPI, preview và adapter thông báo có kiểm soát | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-30 | Health 200; queue có 3 tháng rà soát; thử gửi tháng 2025-10 qua Webhook.site, nhận 1 POST và API trả sent; Email/Telegram chưa thử |
+| **7.2** | FastAPI, preview và adapter thông báo có kiểm soát | Thành viên 5 | ✅ Đã hoàn thành | 2026-11-30 | Health 200; queue có 3 tháng; Webhook nhận 1 POST. Gmail API gửi riêng một thư; adapter SMTP của dự án và Telegram chưa thử |
+
+**Kiểm tra bổ sung 2026-12-01:** ô 42 trên Colab dùng Spark/PySpark 4.0.5 xác minh 129/129 checkpoint JSON và tổng metadata 689.093.408 dòng vật lý, 683.841.585 chuyến Tầng A. Kết quả ở `MyDrive/checkpoints_taxi/artifacts/runtime_summary_checkpoint_verification_2026-12-01.txt` và `checkpoint_index_verification_2026-12-01.csv`; đây là kiểm tra checkpoint đã lưu, không phải chạy lại ETL.
 
 *(Chú thích trạng thái: ⏳ Chưa chạy | 🔄 Đang thực hiện | ✅ Đã hoàn thành | ⚠️ Gặp lỗi / Cần xử lý)*
 
@@ -125,7 +127,7 @@
 ### ADR-16: Cung cấp API thông báo có kiểm soát cho Decision/Action
 * **Bối cảnh:** Slide gợi ý Python Rule Engine, FastAPI, Webhook và Email/Telegram API; queue P95 hiện hữu mới dừng ở CSV.
 * **Quyết định:** Giữ nguyên luật P95 trong Python, thêm FastAPI loopback cho queue/preview/dispatch và adapter Webhook, SMTP, Telegram. Dispatch mặc định tắt, cần API key và chỉ nhận tháng holdout có actual ở trạng thái `review_required`; SQLite giữ idempotency.
-* **Hệ quả:** Endpoint Webhook.site miễn phí nhận một POST thử cho tháng 2025-10; API trả `sent`. Bằng chứng đã lưu tại `evidence/decision_webhook_delivery_2025_10.json`. Đây là phép thử endpoint tạm, không thay cho kiểm chứng receiver production; Email và Telegram chưa thử. Dispatch vẫn mặc định tắt.
+* **Hệ quả:** Endpoint Webhook.site miễn phí nhận một POST thử cho tháng 2025-10; API trả `sent`. Bằng chứng đã lưu tại `evidence/decision_webhook_delivery_2025_10.json`. Đây là phép thử endpoint tạm, không thay cho kiểm chứng receiver production. Gmail API gửi riêng một thư kiểm tra, nhưng phép thử này không gọi adapter SMTP trong dự án; Telegram chưa thử. Dispatch vẫn mặc định tắt.
 
 ---
 

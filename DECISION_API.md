@@ -27,7 +27,7 @@ Preview returns aggregate actual, forecast, APE, threshold, source, and review a
 
 ## Recorded one-time Webhook demo
 
-On 2026-11-30, the API dispatched only the real holdout alert for 2025-10 to a temporary free Webhook.site URL. The API returned sent, and the receiver API recorded one POST with the aggregate payload. The URL/token is deliberately omitted. This proves delivery to the test receiver only; Email and Telegram were not tested. See [captured request evidence](evidence/decision_webhook_delivery_2025_10.json) and [delivery figure](artifacts/decision_webhook_delivery_2025_10.png).
+On 2026-11-30, the API dispatched the real holdout alert for 2025-10 to a temporary free Webhook.site URL. The API returned sent, and the receiver recorded one POST with the aggregate payload. The URL/token is omitted. Separately, one test email was sent from Gmail through the connected Gmail API; its masked metadata summary is in [Gmail test evidence](evidence/gmail_api_test_2026_11_30.json). This did not call the project SMTP adapter or prove that the recipient opened the message. The SMTP adapter and Telegram remain untested. See [Webhook request evidence](evidence/decision_webhook_delivery_2025_10.json) and [delivery figure](artifacts/decision_webhook_delivery_2025_10.png).
 
 ## Run in Colab
 

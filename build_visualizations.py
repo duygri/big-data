@@ -238,7 +238,7 @@ def plot_top_zones(top_zones, output):
         color="#2c7fb8",
         height=0.7,
     )
-    ax.set_title("Top 10 taxi zone đón khách", loc="left", weight="semibold")
+    ax.set_title("Top 10 taxi zone đón khách (07/2016–09/2026)", loc="left", weight="semibold")
     ax.set_xlabel("Số chuyến Tầng B (07/2016–09/2026)")
     ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value / 1e6:.0f}M"))
     ax.set_ylabel("")

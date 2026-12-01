@@ -1,0 +1,10 @@
+{
+  "evidence_type": "masked summary of Gmail API sent-message metadata",
+  "sent_at": "2026-11-30T19:10:31-06:00",
+  "sender_masked": "t***@gmail.com",
+  "recipient_masked": "l***@gmail.com",
+  "subject": "Thử kênh thông báo email – đồ án NYC Taxi",
+  "gmail_label_seen": "SENT",
+  "message_summary": "Email kiểm tra chỉ nêu mục đích xác nhận kênh gửi; không chứa dữ liệu chuyến đi.",
+  "scope_limit": "Xác nhận một thư đã gửi qua Gmail API; không kiểm tra adapter SMTP của dự án, không xác nhận người nhận đã mở thư, và không kiểm tra Telegram."
+}

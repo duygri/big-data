@@ -18,7 +18,7 @@
 | Processing | PySpark chuẩn hóa schema, lọc hai tầng và tổng hợp theo tháng. `local[*]` là xử lý song song trên một máy Colab, không phải cụm phân tán. |
 | Analytics | CSV phân tích, backtest 36 tháng và dự báo 36 tháng tương lai. Không tính lại mô hình khi chạy CLI. |
 | Presentation | Dashboard HTML offline và Power BI Desktop (`dashboard/powerbi/NYC_Taxi_Dashboard.pbix`); Hình 7.7–7.10 trong báo cáo. Chưa triển khai Power BI Service. Grafana/Prometheus là giám sát kỹ thuật tùy chọn cho demo Spark Docker, không thay dashboard phân tích. |
-| Decision/Action | Hàng đợi P95 được xem qua FastAPI trên loopback. Webhook, email SMTP và Telegram là kênh tùy chọn; mặc định tắt, chỉ gửi khi có API key và yêu cầu dispatch rõ ràng. Người phụ trách vẫn quyết định hành động. |
+| Decision/Action | Hàng đợi P95 được xem qua FastAPI trên loopback. Webhook đã được thử; Gmail API gửi riêng một thư kiểm tra. Thử nghiệm Gmail không gọi adapter SMTP của dự án; adapter SMTP và Telegram chưa được thử. Kênh dispatch vẫn mặc định tắt. |
 
 ## Chạy CLI trên Colab
 
@@ -44,9 +44,13 @@ CLI chỉ dùng các CSV có sẵn và manifest checkpoint nếu có. Nó không
 - `data/pipeline_run_summary.json`: số dòng, ngưỡng, tháng cần rà soát và đường dẫn đầu ra.
 - `artifacts/ingestion_manifest.csv`: manifest nguồn đầy đủ metadata quan sát cho 129 URL; raw Parquet không được giữ.
 - `artifacts/rolling-seasonal-naive-metrics.csv` và `rolling-seasonal-naive-comparison.csv`: đối chiếu baseline cố định với dự báo cuốn chiếu một bước; không thay dự báo open-loop 36 tháng.
+- `artifacts/revenue_per_trip_scenario_0_2_4pct.csv`: kịch bản mức tăng danh nghĩa 0%, 2%, 4% áp lên dự báo USD/chuyến, không phải chuỗi CPI hay dự báo mới.
+- `evidence/tier_a_distance_200_sensitivity.csv` và `.json`: kiểm tra thật trên ba tháng mẫu; không đổi quy tắc Tầng A.
 - `evidence/spark_io/io-byte-results.csv` và `.json`: Spark Input Metrics của bốn cấu hình Parquet trên tệp 2019-01; pushdown tháng/ngày không giảm thêm byte trên mẫu này.
 - `evidence/spark_cluster/two_worker_shuffle_metrics.json`, `two_worker_shuffle_stage_metrics.csv`, event log và `spark-two-worker-metrics.png`: kết quả shuffle giữa hai worker container từ job dùng hai tệp TLC thật. Hai worker cùng chạy trên một máy vật lý; đây không phải thử nghiệm scale-out nhiều máy.
 - `evidence/tier_a_audit_2025_11.csv` và `.json`: phân rã bộ lọc từ Parquet TLC tháng 11/2025, kèm SHA-256 và cách đếm.
+- `evidence/gmail_api_test_2026_11_30.json`: tóm tắt đã ẩn địa chỉ của thư thử qua Gmail API; không kiểm tra adapter SMTP của dự án.
+- Colab, 01/12/2026: ô 42 xác minh 129 checkpoint đã lưu. Bản tóm tắt và chỉ mục ở `MyDrive/checkpoints_taxi/artifacts/runtime_summary_checkpoint_verification_2026-12-01.txt` và `checkpoint_index_verification_2026-12-01.csv`; không chạy lại ETL.
 
 Benchmark I/O trên tệp 2019-01 đã hoàn tất bốn cấu hình. Chọn 9 cột giảm 9,26% Spark Input Metrics so với đọc đủ 19 cột; lọc tháng/ngày có `PushedFilters` nhưng không giảm thêm byte trong mẫu này. Demo hai worker ghi nhận 76.583.442 byte remote shuffle read trong app `app-20261130031739-0002`. Các phép thử bổ sung không thay thế lần ETL Colab 129 tháng.
 
@@ -82,4 +86,4 @@ Compose có profile `monitoring` tùy chọn, hiển thị Spark master, hai wor
 - Master, phân tích, backtest, forecast, biểu đồ và bằng chứng Spark hiện có nằm trong `artifacts/` và `evidence/`.
 - Raw Parquet không được đóng gói. Bronze chỉ là manifest tham chiếu, không phải raw landing zone. SHA-256 và dung lượng 129 URL được quan sát lại qua stream ngày 30/11/2026; các giá trị này mô tả nguồn tại thời điểm kiểm tra, không xác nhận raw cũ của lần ETL. `ingested_at_utc` vẫn để trống. Riêng 11/2025 được tải lại để audit; SHA-256 và số đếm nằm trong `evidence/tier_a_audit_2025_11.json`.
 - Dữ liệu tiền là USD danh nghĩa. Quy trình xử lý theo lô tháng; đồ án không dùng Kafka/streaming.
-- Top 10 hiện cộng zone counts từ `2016-07` đến `2026-09` do cutoff trong bước tổng hợp; tệp TLC `2016-01` đã kiểm chứng có `PULocationID`, nhưng Task 3.4 backfill sáu tháng đầu còn mở. Không coi biểu đồ hiện tại là đủ 2016–2026.
+- Top 10 pickup zone hiện dùng phạm vi `07/2016–09/2026`. Sáu tháng đầu 2016 có 69.375.993 dòng vật lý, chiếm 10,07% trong tổng 689.093.408 dòng, nhưng chưa được backfill vào bảng xếp hạng. Tệp TLC `2016-01` đã kiểm chứng có `PULocationID`; cần tổng hợp lại sáu tháng này trước khi mở rộng phạm vi Top 10.

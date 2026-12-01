@@ -1,0 +1,53 @@
+{
+  "scope": "three sample months only; not a change to production Tier A",
+  "method": "DuckDB reads the official Parquet samples and counts the first row population after the half-open month filter.",
+  "tier_a_filter": "fare_amount > 0 AND total_amount > 0 AND total_amount < 1000 AND trip_distance >= 0",
+  "hypothetical_rule": "trip_distance <= 200 miles, applied after the existing Tier A filter",
+  "duckdb_version": "1.1.3",
+  "manifest": "artifacts\\ingestion_manifest.csv",
+  "manifest_sha256": "3216b903a1448b50e8eab0445cc9644ba5360b929e34f9a63bcfd9dff6208711",
+  "results": [
+    {
+      "month": "2016-01",
+      "file": "yellow_tripdata_2016-01.parquet",
+      "size_bytes": 151251087,
+      "sha256": "ce6e01b31ec0bae7514e47058e85933ecaf7d75030b024bb368a82f1ebdb2544",
+      "manifest_match": true,
+      "physical_rows": 10905067,
+      "in_month_rows": 10905067,
+      "tier_a_rows_current": 10897983,
+      "tier_a_over_200_miles": 20,
+      "over_200_share_of_tier_a_pct": 0.00018352019818713243,
+      "tier_a_rows_if_max_200": 10897963,
+      "max_current_tier_a_distance_miles": 8000010.0
+    },
+    {
+      "month": "2019-01",
+      "file": "yellow_tripdata_2019-01.parquet",
+      "size_bytes": 110439634,
+      "sha256": "3ad95f39714bfc9864219e69e577f119925c6ba32d384ac68d40bdad1dc7726d",
+      "manifest_match": true,
+      "physical_rows": 7696617,
+      "in_month_rows": 7696080,
+      "tier_a_rows_current": 7686278,
+      "tier_a_over_200_miles": 5,
+      "over_200_share_of_tier_a_pct": 6.505099086970312e-05,
+      "tier_a_rows_if_max_200": 7686273,
+      "max_current_tier_a_distance_miles": 831.8
+    },
+    {
+      "month": "2025-12",
+      "file": "yellow_tripdata_2025-12.parquet",
+      "size_bytes": 73701327,
+      "sha256": "eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1",
+      "manifest_match": true,
+      "physical_rows": 4305006,
+      "in_month_rows": 4304997,
+      "tier_a_rows_current": 4254177,
+      "tier_a_over_200_miles": 149,
+      "over_200_share_of_tier_a_pct": 0.00350244007242764,
+      "tier_a_rows_if_max_200": 4254028,
+      "max_current_tier_a_distance_miles": 322576.17
+    }
+  ]
+}
